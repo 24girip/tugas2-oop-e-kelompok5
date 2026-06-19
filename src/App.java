@@ -2,6 +2,8 @@ import server.Server;
 
 import database.DatabaseManager;
 
+import handler.*;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -20,14 +22,20 @@ public class App {
         }
 
         Server server = new Server(port);
+        UserHandler userHandler = new UserHandler();
+
+        server.get("/api/users", (req, res) -> {
+            userHandler.getAllUsers(req, res);
+        });
+        server.post("/api/users", (req, res) -> {
+            userHandler.createUser(req, res);
+        });
 
         // =============================================
         // CONTOH ROUTE — Hapus semua contoh di bawah ini
         // dan ganti dengan route API kalian.
         // =============================================
 
-        // --- Contoh 1: GET sederhana ---
-        // Coba: curl http://localhost:8080/api/contoh
         server.get("/api/contoh", (req, res) -> {
             List<Map<String, Object>> items = new ArrayList<>();
 
