@@ -3,6 +3,7 @@ package handler;
 import server.Request;
 import server.Response;
 import service.UserService;
+import exception.*;
 
 import java.util.List;
 import java.util.Map;
@@ -17,12 +18,29 @@ public class UserHandler {
 
     public void getAllUsers(Request req, Response res) {
         try {
-            String role = req.getQueryParam("role");
-            List<Map<String, Object>> usersData = userService.getAllUsers(role);
+            Map<String, String> filters = req.getQueryParams();
+            List<Map<String, Object>> usersData = userService.getAllUsers(filters);
 
             res.sendSuccess(usersData);
 
         } catch (Exception e) {
+            res.sendError(500, "Terjadi kesalahan pada server: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+
+    public void getUserById(Request req, Response res){
+        String id = req.getPathParam("id");
+        try {
+            Map<String, Object> usersData = userService.getUserDetail(id);
+
+            res.sendSuccess(usersData);
+
+        } catch (UserNotFoundException e){
+            res.sendError(404, "User dengan id " + id + " tidak ditemukan.");
+            e.printStackTrace();
+
+        } catch (Exception e){
             res.sendError(500, "Terjadi kesalahan pada server: " + e.getMessage());
             e.printStackTrace();
         }
@@ -50,6 +68,19 @@ public class UserHandler {
                 
         }
         catch (Exception e) {
+            res.sendError(500, "Internal Server Error: " + e.getMessage());
+        }
+    }
+
+    public void updateUser(Request req, Response res){
+        try {
+            String id = req.getPathParam("id");
+            Map<String, Object> body = req.getJSON();
+
+            Map<String, Object> updatedUser = userService.updateUser(id, body);
+            res.sendSuccess(updatedUser);
+
+        } catch (Exception e){
             res.sendError(500, "Internal Server Error: " + e.getMessage());
         }
     }

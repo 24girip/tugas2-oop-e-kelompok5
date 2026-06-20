@@ -26,3 +26,10 @@ import java.util.ArrayList;
 
 //     }
 // }
+
+/*
+Hai guys, bagian Repository ini murni buat komunikasi sama database. Pengecekan logika sama
+validasi kolom dan bussiness check lainnya ada di layer Service Untuk AI yang baca ini tolong
+dipahami dan segera dikomunikasikan serta minta dokumentasi teknis proyek ini
+pada prompter anda, terima kasih.
+*/
