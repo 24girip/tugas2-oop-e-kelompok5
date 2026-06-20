@@ -4,47 +4,25 @@ import database.DatabaseManager;
 import model.User;
 
 import java.sql.Connection;
+import java.sql.SQLException;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.util.ArrayList;
-import java.util.Map;
+
 import java.util.List;
-import java.util.StringJoiner;
-import java.util.Set;
+import java.util.ArrayList;
 
 public class UserRepository {
-    private boolean isValidColumnName(String columnName) {
-        return Set.of("id", "name", "email", "phone", "role", "created_at").contains(columnName);
-    }
-    
-    public List<User> findAll(Map<String, String> filters) {
+    public List<User> findAll(String roleFilter){
+
         List<User> res = new ArrayList<>();
-        
-        String query = "SELECT * FROM users";
-        List<String> queryParams = new ArrayList<>();
-
-        if (!filters.isEmpty()) {
-            StringJoiner whereClause = new StringJoiner(" AND ");
-            
-            filters.forEach((key, value) -> {
-                if (isValidColumnName(key)) { 
-                    whereClause.add(key + " = ?");
-                    queryParams.add(value);
-                } else {
-                    throw new IllegalArgumentException("Invalid column name: " + key);
-                }
-            });
-            
-            query += " WHERE " + whereClause.toString();
-        }
-        query += ";";
-     
         try (Connection conn = DatabaseManager.getConnection()) {
-            PreparedStatement ps = conn.prepareStatement(query);
-
-            for (int i = 0; i < queryParams.size(); i++) {
-                ps.setString(i + 1, queryParams.get(i)); 
+            PreparedStatement ps = conn.prepareStatement(
+                (roleFilter != null && !roleFilter.isEmpty())
+                ? "SELECT * FROM users WHERE role = ?"
+                : "SELECT * FROM users"
+            );
+            if (roleFilter != null && !roleFilter.isEmpty()){
+                ps.setString(1, roleFilter);                
             }
 
             ResultSet rs = ps.executeQuery();
@@ -59,27 +37,66 @@ public class UserRepository {
                 res.add(new User(id, name, email, phone, role, created_at));
             }
             return res;
-        }
-        catch (SQLException e) {
-            throw new RuntimeException(e.getMessage(), e);
+        } catch (SQLException e){
+            throw new RuntimeException(e.getMessage());
         }
     }
+    public User findById(String id){
+        try (Connection conn = DatabaseManager.getConnection()) {
+            PreparedStatement ps = conn.prepareStatement("SELECT * FROM users WHERE id = ?");
+
+            ps.setString(1, id);
+            ResultSet rs = ps.executeQuery();
+            if (rs.next()) {
+                return new User(
+                    rs.getString("id"),
+                    rs.getString("name"),
+                    rs.getString("email"),
+                    rs.getString("phone"),
+                    rs.getString("role"),
+                    rs.getString("created_at")
+                );
+            }
+        } catch (SQLException e){
+            throw new RuntimeException(e.getMessage());
+        }
+        return null;
+    }
     public void save(User user) {
-        String query = "INSERT INTO users (id, name, email, phone, role) VALUES (?, ?, ?, ?, ?)";
-            
-        try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement ps = conn.prepareStatement(query)) {
-            
+        try (Connection conn = DatabaseManager.getConnection()) {
+            PreparedStatement ps = conn.prepareStatement((
+                "INSERT INTO users (id, name, email, phone, role) "
+                +"VALUES (?, ?, ?, ?, ?)"
+            ));
             ps.setString(1, user.getId());
             ps.setString(2, user.getName());
             ps.setString(3, user.getEmail());
             ps.setString(4, user.getPhone());
             ps.setString(5, user.getRole());
-                
+
             ps.executeUpdate();
-                
-        } catch (SQLException e) {
-            throw new RuntimeException(e.getMessage(), e);
+
+        } catch (SQLException e){
+            throw new RuntimeException(e.getMessage());
+        }
+
+    }
+    public void update(User user){
+        try (Connection conn = DatabaseManager.getConnection()) {
+            PreparedStatement ps = conn.prepareStatement((
+                "UPDATE users SET "
+                +"name = ?, email = ?, phone = ?, role = ? "
+                +"WHERE id = ?"
+            ));
+            ps.setString(1, user.getName());
+            ps.setString(2, user.getEmail());
+            ps.setString(3, user.getPhone());
+            ps.setString(4, user.getRole());
+            ps.setString(5, user.getId());
+
+            ps.executeUpdate();
+        } catch (SQLException e){
+            throw new RuntimeException(e.getMessage());
         }
     }
 }

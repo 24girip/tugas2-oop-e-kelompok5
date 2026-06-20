@@ -17,8 +17,8 @@ public class UserService {
         this.userRepository = new UserRepository();
     }
 
-    public List<Map<String, Object>> getAllUsers(Map<String, String> filters) {
-        List<User> users = userRepository.findAll(filters);
+    public List<Map<String, Object>> getAllUsers(String role) {
+        List<User> users = userRepository.findAll(role);
         List<Map<String, Object>> responseList = new ArrayList<>();
         
         for (User user : users) {
