@@ -17,13 +17,8 @@ public class UserHandler {
 
     public void getAllUsers(Request req, Response res) {
         try {
-            Map<String, String> filters = req.getQueryParams();
-
-            filters.forEach((key, value) -> {
-                System.out.println(key + " = " + value);
-            });
-
-            List<Map<String, Object>> usersData = userService.getAllUsers(filters);
+            String role = req.getQueryParam("role");
+            List<Map<String, Object>> usersData = userService.getAllUsers(role);
 
             res.sendSuccess(usersData);
 
