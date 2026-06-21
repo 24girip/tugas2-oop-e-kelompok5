@@ -8,6 +8,8 @@ import exception.*;
 import java.util.List;
 import java.util.Map;
 
+//Author: ager, ...
+
 public class UserHandler {
 
     private UserService userService;
@@ -22,6 +24,9 @@ public class UserHandler {
             List<Map<String, Object>> usersData = userService.getAllUsers(filters);
 
             res.sendSuccess(usersData);
+        } catch (IllegalArgumentException e) {
+            res.sendError(400, e.getMessage());
+            e.printStackTrace();
 
         } catch (Exception e) {
             res.sendError(500, "Terjadi kesalahan pada server: " + e.getMessage());
@@ -35,6 +40,9 @@ public class UserHandler {
             Map<String, Object> usersData = userService.getUserDetail(id);
 
             res.sendSuccess(usersData);
+        } catch (IllegalArgumentException e) {
+            res.sendError(400, e.getMessage());
+            e.printStackTrace();
 
         } catch (UserNotFoundException e){
             res.sendError(404, "User dengan id " + id + " tidak ditemukan.");
@@ -56,32 +64,41 @@ public class UserHandler {
         }
         catch (IllegalArgumentException e) {
             res.sendError(400, e.getMessage());
-                
+            e.printStackTrace();
         }
         catch (RuntimeException e) {
-            if (e.getMessage().toLowerCase().contains("unique constraint failed")) {
+            if (e.getMessage().toLowerCase().contains("unique constraint failed") && e.getMessage().toLowerCase().contains("users.email")) {
                 res.sendError(400, "Pendaftaran gagal: Email sudah terdaftar.");
+                e.printStackTrace();
             }
             else {
-                res.sendError(500, "Kesalahan database: " + e.getMessage());
+                res.sendError(500, "Kesalahan database. Coba lagi nanti: " + e.getMessage());
+                e.printStackTrace();
             }
                 
         }
         catch (Exception e) {
             res.sendError(500, "Internal Server Error: " + e.getMessage());
+            e.printStackTrace();
         }
     }
 
     public void updateUser(Request req, Response res){
+        String id = req.getPathParam("id");
         try {
-            String id = req.getPathParam("id");
             Map<String, Object> body = req.getJSON();
 
             Map<String, Object> updatedUser = userService.updateUser(id, body);
             res.sendSuccess(updatedUser);
-
+        } catch (IllegalArgumentException e) {
+            res.sendError(400, e.getMessage());
+            e.printStackTrace();
+        } catch (UserNotFoundException e){
+            res.sendError(404, "User dengan id " + id + " tidak ditemukan.");
+            e.printStackTrace();
         } catch (Exception e){
             res.sendError(500, "Internal Server Error: " + e.getMessage());
+            e.printStackTrace();
         }
     }
 }

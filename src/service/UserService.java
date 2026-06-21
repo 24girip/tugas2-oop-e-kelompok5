@@ -10,6 +10,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+//Author: ager, ...
+
 /*TO-DO: gabungkan data user detail by id dengan total summary tiket/event.
 */
 
@@ -46,10 +48,10 @@ public class UserService {
                 String value = entry.getValue();
                     
                 if (value == null || value.trim().isEmpty()) {
-                    throw new IllegalArgumentException("Filter data " + key + " tidak boleh kosong."); 
+                    throw new IllegalArgumentException("Filter data '" + key + "' tidak boleh kosong."); 
                 }
                 if (!isValidColumn(key)) {
-                    throw new IllegalArgumentException("Filter data " + key + " tidak valid.");
+                    throw new IllegalArgumentException("Filter data '" + key + "' tidak valid.");
                 }
             }
         }
@@ -76,7 +78,7 @@ public class UserService {
         User user = userRepository.findById(id);
 
         if (user == null) {
-            throw new UserNotFoundException("User dengan id " + id + " tidak ditemukan.");
+            throw new UserNotFoundException("User dengan id '" + id + "' tidak ditemukan.");
         }
 
         Map<String, Object> response = new HashMap<>();
@@ -92,7 +94,7 @@ public class UserService {
     }
 
     public Map<String, Object> createUser(Map<String, Object> requestBody) {
-        if (requestBody == null) {
+        if (requestBody == null || requestBody.isEmpty()) {
             throw new IllegalArgumentException("Request body harus berformat JSON.");
         }
 
@@ -127,7 +129,7 @@ public class UserService {
         
         User existingUser = userRepository.findById(id);
         if (existingUser == null) {
-            throw new UserNotFoundException("User dengan id " + id + " tidak ditemukan.");
+            throw new UserNotFoundException("User dengan id '" + id + "' tidak ditemukan.");
         }
 
         Map<String, String> fields = new HashMap<>();

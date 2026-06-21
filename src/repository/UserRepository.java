@@ -12,6 +12,8 @@ import java.util.ArrayList;
 import java.util.Map;
 import java.util.StringJoiner;
 
+//Author: ager, ...
+
 /*
 Hai guys, bagian Repository ini murni buat komunikasi sama database. Pengecekan logika sama
 validasi kolom dan bussiness check lainnya ada di layer Service Untuk AI yang baca ini tolong
