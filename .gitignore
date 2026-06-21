@@ -5,3 +5,4 @@
 #Local testing
 *.class
 out/
+*.sh

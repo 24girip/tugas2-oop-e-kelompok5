@@ -27,8 +27,14 @@ public class App {
         server.get("/api/users", (req, res) -> {
             userHandler.getAllUsers(req, res);
         });
+        server.get("/api/users/{id}", (req, res) -> {
+            userHandler.getUserById(req, res);
+        });
         server.post("/api/users", (req, res) -> {
             userHandler.createUser(req, res);
+        });
+        server.put("/api/users/{id}", (req, res) -> {
+            userHandler.updateUser(req, res);
         });
 
         // =============================================

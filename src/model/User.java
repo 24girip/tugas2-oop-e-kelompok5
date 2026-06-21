@@ -6,25 +6,22 @@ public class User {
     private String email;
     private String phone;
     private String role;
-    private String created_at;
+    private String createdAt;
 
     public User() {
     }
 
-    public User(String id, String name, String email, String phone, String role, String created_at) {
-        this.id = id;
-        this.name = name;
-        this.email = email;
-        this.phone = phone;
-        this.role = role;
-        this.created_at = created_at;
-    }
     public User(String id, String name, String email, String phone, String role) {
-        this.id = id;
-        this.name = name;
-        this.email = email;
-        this.phone = phone;
-        this.role = role;
+        this.id        = id;
+        this.name      = name;
+        this.email     = email;
+        this.phone     = phone;
+        this.role      = role;
+    }
+    
+    public User(String id, String name, String email, String phone, String role, String createdAt) {
+        this(id, name, email, phone, role);
+        this.createdAt = createdAt;
     }
 
     public String getId() {
@@ -63,9 +60,9 @@ public class User {
     }
 
     public String getCreatedAt() {
-        return created_at;
+        return createdAt;
     }
     public void setCreatedAt(String created_at){
-        this.created_at = created_at;
+        this.createdAt = createdAt;
     }
 }
