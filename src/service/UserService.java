@@ -142,7 +142,7 @@ public class UserService {
                  throw new IllegalArgumentException("Kolom data '" + key + "' tidak boleh null."); 
             }
             
-            String value = String.valueOf(valueObj);
+            String value = (String) valueObj;
 
             if (value.trim().isEmpty()) {
                 throw new IllegalArgumentException("Kolom data '" + key + "' tidak boleh kosong."); 
