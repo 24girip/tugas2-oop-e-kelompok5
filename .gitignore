@@ -6,6 +6,6 @@
 *.class
 out/
 *.sh
-
-#.db anti konlfik
+#DB di-ignore supaya nggak konflik, karena file ini hasil generate.
 *.db
+
