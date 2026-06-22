@@ -6,3 +6,6 @@
 *.class
 out/
 *.sh
+
+#.db anti konlfik
+*.db
