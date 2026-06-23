@@ -1,94 +1,99 @@
 package service;
 
 import repository.UserRepository;
+import repository.TicketRepository;
+
 import model.User;
 import exception.*;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 //Author: ager, ...
 
-/*TO-DO: gabungkan data user detail by id dengan total summary tiket/event.
-*/
-
 public class UserService {
 
-    private boolean isUpdatableColumn(String column) {
-        if (column == null || column.trim().isEmpty()) {
+    private boolean isColumnInList(String column, List<String> list){
+        column = column.trim();
+        if (column == null || column.isEmpty()) {
             return false;
         }
-        List<String> updatable = List.of("name", "email", "phone", "role");
-        return updatable.contains(column.trim());
-    }
-
-    private boolean isValidColumn(String column) {
-        if (column == null || column.trim().isEmpty()) {
-            return false;
-        }
-        List<String> valid = List.of("id", "name", "email", "phone", "role", "created_at");
-        return valid.contains(column.trim());
+        return list.contains(column);
     }
     
     private UserRepository userRepository;
+    private TicketRepository ticketRepository;
+
+    // COLOMN AVALIABLE
+    private static List<String> AVAILABLE_COLUMNS      = List.of("id", "name", "email", "phone", "role", "created_at");
+    private static List<String> UPDATABLE_COLUMNS      = List.of("name", "email", "phone", "role");
+    private static List<String> ALLOWED_FILTER_COLUMNS = List.of("role");
 
     public UserService() {
         this.userRepository = new UserRepository();
+        this.ticketRepository = new TicketRepository();
     }
 
-    public List<Map<String, Object>> getAllUsers(Map<String, String> filters) {
-        
-        // validasi kolom filters
-        if (filters != null && !filters.isEmpty()) {
-            for (Map.Entry<String, String> entry : filters.entrySet()) {
-                String key = entry.getKey();
-                String value = entry.getValue();
-                    
-                if (value == null || value.trim().isEmpty()) {
-                    throw new IllegalArgumentException("Filter data '" + key + "' tidak boleh kosong."); 
-                }
-                if (!isValidColumn(key)) {
-                    throw new IllegalArgumentException("Filter data '" + key + "' tidak valid.");
-                }
-            }
-        }
+    public List<Map<String, Object>> getAllUsers(Map<String, String> queryParams) {
+        Map<String, String> conditions = new HashMap<>();
+        List<User> users;
 
-        List<User> users = userRepository.findAll(filters);
+        for (Map.Entry<String, String> entry : queryParams.entrySet()) {
+            String key = entry.getKey().trim();
+            String value = entry.getValue().trim();
+
+            if (!isColumnInList(key, AVAILABLE_COLUMNS)) {
+                throw new IllegalArgumentException("Parameter '" + key + "' tidak dikenali.");
+            }
+            if (!isColumnInList(key, ALLOWED_FILTER_COLUMNS)) {
+                throw new IllegalArgumentException("Parameter '" + key + "' tidak diizinkan.");
+            }
+            if (value.isEmpty()) {
+                throw new IllegalArgumentException("Value dari parameter '" + key + "' kosong.");
+            }
+            conditions.put(key, value);
+        }
+        users = conditions.isEmpty() ? userRepository.findAll() : userRepository.findAll(conditions);
+
         List<Map<String, Object>> responseList = new ArrayList<>();
-        
         for (User user : users) {
-            Map<String, Object> userMap = new HashMap<>();
+            Map<String, Object> userMap = new LinkedHashMap<>();
             userMap.put("id", user.getId());
             userMap.put("name", user.getName());
             userMap.put("email", user.getEmail());
             userMap.put("phone", user.getPhone());
             userMap.put("role", user.getRole());
-            userMap.put("created_at", user.getCreatedAt());
             
             responseList.add(userMap);
         }
-        
         return responseList;
     }
 
     public Map<String, Object> getUserDetail(String id) {
         User user = userRepository.findById(id);
-
         if (user == null) {
-            throw new UserNotFoundException("User dengan id '" + id + "' tidak ditemukan.");
+            throw new ResourceNotFoundException("User dengan id '" + id + "' tidak ditemukan.");
         }
 
-        Map<String, Object> response = new HashMap<>();
+        Map<String, Object> response = new LinkedHashMap<>();
+        Map<String, Object> summary = new LinkedHashMap<>();
+        double[] summaryValues = user.getRole().equals("buyer")
+                                 ? ticketRepository.getBuyerSummary(user.getId())
+                                 : ticketRepository.getOrganizerSummary(user.getId());
+
+        summary.put(user.getRole().equals("buyer") ? "totalTicketsPurchased" : "totalEventsCreated", (int)summaryValues[0]);
+        summary.put(user.getRole().equals("buyer") ? "totalSpending" : "totalRevenue", summaryValues[1]);
 
         response.put("id", user.getId());
         response.put("name", user.getName());
         response.put("email", user.getEmail());
         response.put("phone", user.getPhone());
         response.put("role", user.getRole());
-        response.put("created_at", user.getCreatedAt());
+        response.put("summary", summary);
 
         return response;
     }
@@ -113,6 +118,14 @@ public class UserService {
         if (role == null || role.trim().isEmpty()) {
             role = "buyer";
         }
+        else {
+            role = role.trim();
+            
+            if (!role.equals("buyer") && !role.equals("organizer")){
+                throw new IllegalArgumentException("Field 'role' harus berupa 'buyer' atau 'organizer'.");
+            }
+        }
+
 
         String id = "USR-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
 
@@ -132,7 +145,7 @@ public class UserService {
             throw new UserNotFoundException("User dengan id '" + id + "' tidak ditemukan.");
         }
 
-        Map<String, String> fields = new HashMap<>();
+        Map<String, String> fields = new LinkedHashMap<>();
 
         for (Map.Entry<String, Object> field : requestBody.entrySet()) {
             String key = field.getKey();
@@ -147,10 +160,10 @@ public class UserService {
             if (value.trim().isEmpty()) {
                 throw new IllegalArgumentException("Kolom data '" + key + "' tidak boleh kosong."); 
             }
-            if (!isValidColumn(key)) {
+            if (!isColumnInList(key, AVAILABLE_COLUMNS)) {
                 throw new IllegalArgumentException("Kolom data '" + key + "' tidak valid.");
             }
-            if (!isUpdatableColumn(key)) {
+            if (!isColumnInList(key, UPDATABLE_COLUMNS)) {
                 throw new IllegalArgumentException("Tidak diizinkan memperbarui kolom data '" + key + "'.");
             }
 

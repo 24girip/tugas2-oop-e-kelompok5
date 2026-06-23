@@ -11,55 +11,45 @@ import java.util.Map;
 import java.util.StringJoiner;
 import model.User;
 
-
 public class UserRepository {
-
-    private User ResultSetToUser(ResultSet rs) throws SQLException{
+    private User resultSetToUser(ResultSet rs) throws SQLException{
         return new User(
             rs.getString("id"),
             rs.getString("name"),
             rs.getString("email"),
             rs.getString("phone"),
-            rs.getString("role"),
-            rs.getString("created_at")
+            rs.getString("role")
         );
     }
-    public List<User> findAll(Map<String, String> filters) {
+    /**
+     * Mengambil kumpulan baris data dari tabel users pada database berdasarkan filter kondisi yang diberikan.
+     * @param conditions sebuah Map untuk filter data berdasarkan nilai kolom (e.g., "role=organizer").
+     * @return sebuah List dari User dan atribut lengkapnya.
+     * @throws SQLException jika terjadi kesalahan dengan basis data.
+     */
+    public List<User> findAll(Map<String, String> conditions) {
         List<User> res = new ArrayList<>();
-        String query = "SELECT * FROM users";
         List<String> values = new ArrayList<>();
 
-        if (filters != null && !filters.isEmpty()) {
-            StringJoiner where = new StringJoiner(" AND ");
+        String query = "SELECT * FROM users WHERE ";
 
-            for (Map.Entry<String, String> entry : filters.entrySet()) {
-                String key = entry.getKey();
-                String value = entry.getValue();
-                    
-                if (value == null || value.trim().isEmpty()) {
-                    continue; 
-                }
-
-                where.add(key + " = ?");
-                values.add(value);
-            }
-                
-            if (where.length() > 0) {
-                query += " WHERE " + where.toString();
-            }
+        StringJoiner whereStmt = new StringJoiner(" AND ");
+        for (Map.Entry<String, String> entry : conditions.entrySet()){
+            whereStmt.add(entry.getKey() + " = ?");
+            values.add(entry.getValue());
         }
-        query += ";";
+        query += whereStmt.toString() + ";";
 
         try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement ps = conn.prepareStatement(query)) {
-
-            for (int i = 1; i <= values.size(); i++) {
-                ps.setString(i, values.get(i - 1));       
+            PreparedStatement ps = conn.prepareStatement(query)) {
+            
+            for (int i = 1; i <= values.size(); i++){
+                ps.setString(i, values.get(i - 1));
             }
 
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    res.add(ResultSetToUser(rs));
+                    res.add(resultSetToUser(rs));
                 }
             }
             return res;
@@ -68,15 +58,42 @@ public class UserRepository {
         }
     }
 
+    /**
+     * Mengambil kumpulan baris data dari tabel users pada database secara lengkap.
+     * @return sebuah List dari User dan atribut lengkapnya.
+     * @throws SQLException jika terjadi kesalahan dengan basis data.
+     */
+    public List<User> findAll() {
+        List<User> res = new ArrayList<>();
+        String query = "SELECT * FROM users;";
+        try (Connection conn = DatabaseManager.getConnection();
+            PreparedStatement ps = conn.prepareStatement(query)) {
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    res.add(resultSetToUser(rs));
+                }
+            }
+            return res;
+        } catch (SQLException e) {
+            throw new RuntimeException(e.getMessage());
+        }
+    }
+
+    /**
+     * Mengambil baris data dari tabel users pada database berdasarkan id.
+     * @param id sebuah String yang mewakili id user.
+     * @return instance User dan atribut lengkapnya.
+     * @throws SQLException jika terjadi kesalahan dengan basis data.
+     */
     public User findById(String id) {
         try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement ps = conn.prepareStatement("SELECT * FROM users WHERE id = ?")) {
+            PreparedStatement ps = conn.prepareStatement("SELECT * FROM users WHERE id = ?")) {
 
             ps.setString(1, id);
             
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
-                    return ResultSetToUser(rs);
+                    return resultSetToUser(rs);
                 }
             }
         } catch (SQLException e) {
@@ -85,11 +102,16 @@ public class UserRepository {
         return null;
     }
 
+    /**
+     * Menyimpan sebuah baris data User ke tabel users pada database.
+     * @param User instance dari User yang akan disimpan datanya.
+     * @throws SQLException jika terjadi kesalahan dengan basis data.
+     */
     public void save(User user) {
         try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement ps = conn.prepareStatement(
-                 "INSERT INTO users (id, name, email, phone, role) VALUES (?, ?, ?, ?, ?)"
-             )) {
+            PreparedStatement ps = conn.prepareStatement(
+                "INSERT INTO users (id, name, email, phone, role) VALUES (?, ?, ?, ?, ?)"
+            )) {
              
             ps.setString(1, user.getId());
             ps.setString(2, user.getName());
@@ -104,34 +126,36 @@ public class UserRepository {
         }
     }
 
+    /**
+     * Memperbarui kolom - kolom pada baris data users dari database berdasarkan id.
+     * @param id sebuah String yang mewakili id user.
+     * @param fields sebuah Map yang berisi kolom - kolom yang akan diperbarui.
+     * @throws SQLException jika terjadi kesalahan dengan basis data.
+     */
     public void updateColumn(String id, Map<String, String> fields) {
         String query = "UPDATE users SET ";
         List<String> values = new ArrayList<>();
-        StringJoiner columns = new StringJoiner(", ");
-
+        StringJoiner columnsStmt = new StringJoiner(", ");
         if (fields.isEmpty()){
             return;
         }
-
         for (Map.Entry<String, String> entry : fields.entrySet()) {
             String key = entry.getKey();
             String value = entry.getValue();
-                    
             if (value == null || value.trim().isEmpty()) {
                 continue; 
             }
-
-            columns.add(key + " = ?");
+            columnsStmt.add(key + " = ?");
             values.add(value);
         }
-        if (columns.length() == 0) {
+
+        if (columnsStmt.length() == 0) {
             return;
         }
-        
-        query += columns.toString() + " WHERE id = ?;";
+        query += columnsStmt.toString() + " WHERE id = ?;";
 
         try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement ps = conn.prepareStatement(query)) {
+            PreparedStatement ps = conn.prepareStatement(query)) {
 
             for (int i = 1; i <= values.size(); i++) {
                 ps.setString(i, values.get(i - 1));       

@@ -15,13 +15,17 @@ public class UserHandler {
     private UserService userService;
 
     public UserHandler() {
-        this.userService = new UserService();
+        this.userService = new UserService(); 
     }
 
     public void getAllUsers(Request req, Response res) {
         try {
-            Map<String, String> filters = req.getQueryParams();
-            List<Map<String, Object>> usersData = userService.getAllUsers(filters);
+            Map<String, String> queryParams = req.getQueryParams();
+            List<Map<String, Object>> usersData = userService.getAllUsers(queryParams);
+            for (var entry : queryParams.entrySet()) {
+                // Debug
+                System.out.println(entry.getKey() + "---" + entry.getValue());
+            }
 
             res.sendSuccess(usersData);
         } catch (IllegalArgumentException e) {
@@ -29,13 +33,13 @@ public class UserHandler {
             e.printStackTrace();
 
         } catch (Exception e) {
-            res.sendError(500, "Terjadi kesalahan pada server: " + e.getMessage());
+            res.sendError(500, "Internal Server Error: " + e.getMessage());
             e.printStackTrace();
         }
     }
 
     public void getUserById(Request req, Response res){
-        String id = req.getPathParam("id");
+        String id = req.getPathParam("id");        
         try {
             Map<String, Object> usersData = userService.getUserDetail(id);
 
@@ -44,12 +48,12 @@ public class UserHandler {
             res.sendError(400, e.getMessage());
             e.printStackTrace();
 
-        } catch (UserNotFoundException e){
+        } catch (ResourceNotFoundException e){
             res.sendError(404, "User dengan id " + id + " tidak ditemukan.");
             e.printStackTrace();
 
         } catch (Exception e){
-            res.sendError(500, "Terjadi kesalahan pada server: " + e.getMessage());
+            res.sendError(500, "Internal Server Error: " + e.getMessage());
             e.printStackTrace();
         }
     }
@@ -85,7 +89,7 @@ public class UserHandler {
 
     public void updateUser(Request req, Response res){
         String id = req.getPathParam("id");
-        try {
+        try {        
             Map<String, Object> body = req.getJSON();
 
             Map<String, Object> updatedUser = userService.updateUser(id, body);
