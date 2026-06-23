@@ -23,19 +23,78 @@ public class App {
 
         Server server = new Server(port);
         UserHandler userHandler = new UserHandler();
+        TicketHandler ticketHandler = new TicketHandler();
+        VenueHandler venueHandler = new VenueHandler();
+        EventHandler eventHandler = new EventHandler();
 
-        server.get("/api/users", (req, res) -> {
-            userHandler.getAllUsers(req, res);
-        });
+        //User
+
         server.get("/api/users/{id}", (req, res) -> {
             userHandler.getUserById(req, res);
-        });
-        server.post("/api/users", (req, res) -> {
-            userHandler.createUser(req, res);
         });
         server.put("/api/users/{id}", (req, res) -> {
             userHandler.updateUser(req, res);
         });
+        server.get("/api/users", (req, res) -> {
+            userHandler.getAllUsers(req, res);
+        });
+        server.post("/api/users", (req, res) -> {
+            userHandler.createUser(req, res);
+        });
+
+        //Ticket
+
+        server.put("/api/tickets/{id}/refund", (req, res) -> {
+            ticketHandler.refundTicket(req, res);
+        });
+        server.get("/api/tickets/{id}", (req, res) -> {
+            ticketHandler.getTicketById(req, res);
+        });
+        server.get("/api/tickets", (req, res) -> {
+            ticketHandler.getAllTickets(req, res);
+        });
+        server.post("/api/tickets", (req, res) -> {
+            ticketHandler.purchaseTicket(req, res);
+        });
+
+        //Venue
+
+        server.get("/api/venues/{id}", (req, res) -> {
+            venueHandler.getVenueById(req, res);
+        });
+        server.put("/api/venues/{id}", (req, res) -> {
+            venueHandler.updateVenue(req, res);
+        });
+        server.get("/api/venues", (req, res) -> {
+            venueHandler.getAllVenues(req, res);
+        });
+        server.post("/api/venues", (req, res) -> {
+            venueHandler.createVenue(req, res);
+        });
+        
+        // Event
+
+        server.put("/api/events/{id}", (req, res) -> {
+            eventHandler.updateEvent(req, res);
+        });
+        server.get("/api/events/{id}", (req, res) -> {
+            eventHandler.getEventById(req, res);
+        });
+        server.get("/api/events", (req, res) -> {
+            eventHandler.getAllEvents(req, res);
+        });
+        server.post("/api/events", (req, res) -> {
+            eventHandler.createEvent(req, res);
+        });
+
+        // Laporan - Bagian dari Event
+        server.get("/api/events/price-summary", (req, res) -> {
+            eventHandler.getPriceSummary(req, res);
+        });
+        server.get("/api/reports/sales", (req, res) -> {
+            eventHandler.getSales(req, res);
+        });
+
 
         // =============================================
         // CONTOH ROUTE — Hapus semua contoh di bawah ini
