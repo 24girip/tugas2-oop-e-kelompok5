@@ -17,10 +17,9 @@ public class EventHandler {
 	}
 	public void getAllEvents(Request req, Response res){
 		try{
-			String type = req.getQueryParam("type");
-			String dateFrom = req.getQueryParam("dateFrom");
+			Map<String, String> queryParams = req.getQueryParams();
 
-			List<Map<String, Object>> eventsData = eventService.getAllEvents(type, dateFrom);
+			List<Map<String, Object>> eventsData = eventService.getAllEvents(queryParams);
 			res.sendSuccess(eventsData);
 		} catch(Exception e) {
 			res.sendError(500, "Error tak terduga di server: " + e.getMessage());
@@ -91,10 +90,8 @@ public class EventHandler {
 		String eventId = req.getQueryParam("eventId");
 		try{
 			System.out.println(eventId);
-			// List<Map<String, Object>> salesData = {eventService};
+			// List<Map<String, Object>> salesData = eventService.getEventSales(id);
 			// res.sendSuccess(salesData);
-
-			// Koresponden di Service layer nanti parameter argumenya (String eventId)
 			
 		} catch(Exception e) {
 			res.sendError(500, "Internal Server Error: " + e.getMessage());

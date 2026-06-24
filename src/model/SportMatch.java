@@ -1,4 +1,5 @@
 package model;
+import java.util.List;
 
 public class SportMatch extends Event {
 
@@ -13,10 +14,20 @@ public class SportMatch extends Event {
 
     @Override
     public double calculateTicketPrice(String category) {
-        // TODO:
-        // tribune = basePrice * 1.0
-        // vip = basePrice * 2.5
-        // vvip = basePrice * 5.0
-        return 0;
+        switch(category.trim()){
+            case "tribune":
+                return this.basePrice;
+            case "vip":
+                return this.basePrice * 2.5;
+            case "vvip":
+                return this.basePrice * 5.0;
+            default:
+                return this.basePrice;
+        }
+    }
+
+    @Override
+    public List<String> getCategories() {
+        return List.of("vvip", "vip", "tribune");
     }
 }

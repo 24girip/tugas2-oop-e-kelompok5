@@ -15,22 +15,14 @@ import java.util.Map;
 //Author: Ager
 
 public class UserService {
-
-    private boolean isColumnInList(String column, List<String> list){
-        column = column.trim();
-        if (column == null || column.isEmpty()) {
-            return false;
-        }
-        return list.contains(column);
-    }
     
     private UserRepository userRepository;
     private TicketRepository ticketRepository;
 
     // COLOMN AVALIABLE
-    private static List<String> AVAILABLE_COLUMNS      = List.of("id", "name", "email", "phone", "role", "created_at");
-    private static List<String> UPDATABLE_COLUMNS      = List.of("name", "email", "phone", "role");
-    private static List<String> ALLOWED_FILTER_COLUMNS = List.of("role");
+    private static final List<String> AVAILABLE_COLUMNS      = List.of("id", "name", "email", "phone", "role", "created_at");
+    private static final List<String> UPDATABLE_COLUMNS      = List.of("name", "email", "phone", "role");
+    private static final List<String> ALLOWED_FILTER_COLUMNS = List.of("role");
 
     public UserService() {
         this.userRepository = new UserRepository();
@@ -51,18 +43,18 @@ public class UserService {
 
         for (Map.Entry<String, String> entry : queryParams.entrySet()) {
             String key = entry.getKey().trim();
-            String value = entry.getValue().trim();
+            String value = entry.getValue();
 
-            if (!isColumnInList(key, AVAILABLE_COLUMNS)) {
+            if (!GlobalUtility.isInList(key, AVAILABLE_COLUMNS)) {
                 throw new IllegalArgumentException("Parameter '" + key + "' tidak dikenali.");
             }
-            if (!isColumnInList(key, ALLOWED_FILTER_COLUMNS)) {
+            if (!GlobalUtility.isInList(key, ALLOWED_FILTER_COLUMNS)) {
                 throw new IllegalArgumentException("Parameter '" + key + "' tidak diizinkan.");
             }
             if (value == null || value.isEmpty()) {
                 throw new IllegalArgumentException("Value dari parameter '" + key + "' kosong.");
             }
-            conditions.put(key, value);
+            conditions.put(key, value.trim());
         }
         users = conditions.isEmpty() ? userRepository.findAll() : userRepository.findAll(conditions);
 
@@ -122,31 +114,30 @@ public class UserService {
         if (requestBody == null || requestBody.isEmpty()) {
             throw new IllegalArgumentException("Request body harus berformat JSON dan tidak boleh kosong.");
         }
+        for (String key : requestBody.keySet()) {
+            if (!GlobalUtility.isInList(key.trim(), UPDATABLE_COLUMNS)) {
+                throw new IllegalArgumentException("Field '" + key + "' bukan merupakan kolom data yang valid.");
+            }
+        }
+        String name = GlobalUtility.extractString(requestBody, "name");
+        String email = GlobalUtility.extractString(requestBody, "email");
+        String phone = GlobalUtility.extractString(requestBody, "phone");
+        String role = GlobalUtility.extractString(requestBody, "role");
 
-        String name = (String) requestBody.get("name");
-        String email = (String) requestBody.get("email");
-        String phone = (String) requestBody.get("phone");
-        String role = (String) requestBody.get("role");
-
-        if (name == null || name.trim().isEmpty()) {
+        if (name == null) {
             throw new IllegalArgumentException("Field 'name' tidak boleh kosong.");
         }
-        if (email == null || email.trim().isEmpty()) {
+        if (email == null) {
             throw new IllegalArgumentException("Field 'email' tidak boleh kosong.");
         }
 
-        if (role == null || role.trim().isEmpty()) {
+        if (role == null) {
             role = "buyer";
+        } else if (!role.equals("buyer") && !role.equals("organizer")) {
+            throw new IllegalArgumentException("Field 'role' harus berupa 'buyer' atau 'organizer'.");
         }
-        else {
-            role = role.trim();
-            
-            if (!role.equals("buyer") && !role.equals("organizer")){
-                throw new IllegalArgumentException("Field 'role' harus berupa 'buyer' atau 'organizer'.");
-            }
-        }
-        String id = UniformIdGenerator.generateId("USR-");
 
+        String id = GlobalUtility.generateId("USR-");
         User newUser = new User(id, name, email, phone, role);
         userRepository.save(newUser);
 
@@ -172,29 +163,24 @@ public class UserService {
             throw new ResourceNotFoundException("User dengan id '" + id + "' tidak ditemukan.");
         }
 
-        Map<String, String> fields = new LinkedHashMap<>();
+        Map<String, String> fields = new HashMap<>();
 
         for (Map.Entry<String, Object> field : requestBody.entrySet()) {
-            String key = field.getKey();
-            Object valueObj = field.getValue();
+            String key = field.getKey().trim();
 
-            if (valueObj == null) {
-                 throw new IllegalArgumentException("Field '" + key + "' tidak boleh kosong."); 
+            if (!GlobalUtility.isInList(key, AVAILABLE_COLUMNS)) {
+                throw new IllegalArgumentException("Field '" + key + "' bukan merupakan kolom data yang valid.");
             }
-            
-            String value = (String) valueObj;
-
-            if (value.trim().isEmpty()) {
-                throw new IllegalArgumentException("Field '" + key + "' tidak boleh kosong."); 
-            }
-            if (!isColumnInList(key, AVAILABLE_COLUMNS)) {
-                throw new IllegalArgumentException("Field '" + key + "' tidak valid.");
-            }
-            if (!isColumnInList(key, UPDATABLE_COLUMNS)) {
+            if (!GlobalUtility.isInList(key, UPDATABLE_COLUMNS)) {
                 throw new IllegalArgumentException("Tidak diizinkan memperbarui field '" + key + "'.");
             }
 
-            fields.put(key, value.trim());
+            String value = GlobalUtility.extractString(requestBody, key);
+
+            if (value == null) {
+                 throw new IllegalArgumentException("Field '" + key + "' tidak boleh kosong."); 
+            }
+            fields.put(key, value);
         }
 
         userRepository.updateColumn(id, fields);
