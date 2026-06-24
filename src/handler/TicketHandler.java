@@ -2,62 +2,89 @@ package handler;
 
 import server.Request;
 import server.Response;
-// import service.TicketService;
+import service.TicketService;
 import exception.*;
 
 import java.util.List;
 import java.util.Map;
 
-//Author: ager, ...
-
-// CEPAT BUAT SERVICE!!!!
+//Author: Ager
 
 public class TicketHandler {
-	// private TicketService ticketService;
+	private TicketService ticketService;
 
-	// public TicketHandler(){
-	// 	this.ticketService = new TicketService();
-	// }
+	public TicketHandler(){
+		this.ticketService = new TicketService();
+	}
 	public void getAllTickets(Request req, Response res){
 		try {
 			Map<String, String> queryParams = req.getQueryParams();
-			for (var entry : queryParams.entrySet()) {
-			    System.out.println(entry.getKey() + " -> " + entry.getValue());
-			}
-			// List<Map<String, Object>> ticketsData = {ticketService};
-			// res.sendSuccess(ticketsData);
+			List<Map<String, Object>> ticketsData = ticketService.getAllTickets(queryParams);
+			res.sendSuccess(ticketsData);
+		} catch (IllegalArgumentException e){
+			res.sendError(400, e.getMessage());
+			e.printStackTrace();
 		} catch (Exception e) {
-			res.sendError(500, "Internal Server Error: " + e.getMessage());
+			res.sendError(500, "Error tak terduga di server: " + e.getMessage());
+			e.printStackTrace();
 		}
 	}
 	public void getTicketById(Request req, Response res){
 		try {
 			String id = req.getPathParam("id");
-			System.out.println(id);
-			// Map<String, Object> ticketData = {ticketService};
-			// res.sendSuccess(ticketData);
+			Map<String, Object> ticketData = ticketService.getTicketById(id);
+			res.sendSuccess(ticketData);
+		} catch (EventNotFoundException e){
+			res.sendError(404, e.getMessage());
+			e.printStackTrace();
+		} catch (IllegalArgumentException e){
+			res.sendError(400, e.getMessage());
+			e.printStackTrace();
 		} catch (Exception e) {
-			res.sendError(500, "Internal Server Error: " + e.getMessage());
+			res.sendError(500, "Error tak terduga di server: " + e.getMessage());
+			e.printStackTrace();
 		}
 	}
 	public void purchaseTicket(Request req, Response res){
 		try {
 			Map<String, Object> body = req.getJSON();
-			// Map<String, Object> purchasedTicket = {ticketService};
-			// res.sendCreated(purchasedTicket);
+			Map<String, Object> purchasedTicket = ticketService.buyTicket(body);
+			res.sendCreated(purchasedTicket);
+		} catch (TicketSoldOutException e){
+			res.sendError(400, e.getMessage());
+			e.printStackTrace();
+		} catch (ResourceNotFoundException e){
+			res.sendError(404, e.getMessage());
+			e.printStackTrace();
+		} catch (IllegalArgumentException e){
+			res.sendError(400, e.getMessage());
+			e.printStackTrace();
 		} catch (Exception e) {
-			res.sendError(500, "Internal Server Error: " + e.getMessage());
+			res.sendError(500, "Error tak terduga di server: " + e.getMessage());
+			e.printStackTrace();
 		}
 	}
 	public void refundTicket(Request req, Response res){
 		try {
 			String id = req.getPathParam("id");
-			System.out.println(id);
 
-			// Map<String, Object> refundedTicket = {ticketService};
-			// res.sendSuccess(refundedTicket);
+			Map<String, Object> refundedTicket = ticketService.refundTicket(id);
+			res.sendSuccess(refundedTicket);
+		} catch (RefundNotAllowedException e){
+			res.sendError(400, e.getMessage());
+			e.printStackTrace();
+		} catch (EventNotFoundException e){
+			res.sendError(404, e.getMessage());
+			e.printStackTrace();
+		} catch (ResourceNotFoundException e){
+			res.sendError(404, e.getMessage());
+			e.printStackTrace();
+		} catch (IllegalArgumentException e){
+			res.sendError(400, e.getMessage());
+			e.printStackTrace();
 		} catch (Exception e) {
-			res.sendError(500, "Internal Server Error: " + e.getMessage());
+			res.sendError(500, "Error tak terduga di server: " + e.getMessage());
+			e.printStackTrace();
 		}
 	}
 }
