@@ -11,6 +11,8 @@ import java.util.Map;
 import java.util.StringJoiner;
 import model.User;
 
+//Author: Ager
+
 public class UserRepository {
     private User resultSetToUser(ResultSet rs) throws SQLException{
         return new User(

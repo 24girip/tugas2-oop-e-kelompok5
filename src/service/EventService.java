@@ -55,6 +55,7 @@ public class EventService {
             eventMap.put("organizerId", event.getOrganizerId());
             eventMap.put("date", event.getDate());
             eventMap.put("basePrice", event.getBasePrice());
+           
             responseList.add(eventMap);
         }
 
@@ -86,10 +87,6 @@ public class EventService {
         Map<String, Integer> remainingCapacity = new LinkedHashMap<>();
         Map<String, Double> priceList = new LinkedHashMap<>();
 
-<<<<<<< Updated upstream
-        // Kalkulasi sisa kapasitas dan daftar harga via Polymorphism
-=======
->>>>>>> Stashed changes
         for (Map.Entry<String, Map<String, Integer>> entry : capacities.entrySet()) {
             String category = entry.getKey();
             int total = entry.getValue().get("total");
@@ -110,15 +107,8 @@ public class EventService {
         response.put("priceList", priceList);
         response.put("remainingCapacity", remainingCapacity);
 
-<<<<<<< Updated upstream
-        // Menambahkan properti refund jika object mengimplementasi interface Refundable
         if (event instanceof Refundable) {
             response.put("refundable", true);
-            // hardcode informasi spesifik subclass sesuai dengan business rule dari read.md
-=======
-        if (event instanceof Refundable) {
-            response.put("refundable", true);
->>>>>>> Stashed changes
             if (event instanceof Concert) {
                 response.put("refundPolicy", "100% if >14 days, 50% if 7-14 days, 0% if <7 days");
             } else if (event instanceof Seminar) {
@@ -136,29 +126,17 @@ public class EventService {
         String organizerId = (String) data.get("organizerId");
         String date = (String) data.get("date");
         
-<<<<<<< Updated upstream
-        // Handling tipe numerik aman (int/double) dari parsing JSON
-=======
->>>>>>> Stashed changes
         Number basePriceNum = (Number) data.get("basePrice");
         double basePrice = basePriceNum != null ? basePriceNum.doubleValue() : 0.0;
 
         @SuppressWarnings("unchecked")
         Map<String, Object> rawCapacity = (Map<String, Object>) data.get("capacity");
 
-<<<<<<< Updated upstream
-        // Validasi organizer
-=======
->>>>>>> Stashed changes
         User organizer = userRepository.findById(organizerId);
         if (organizer == null || !"organizer".equals(organizer.getRole())) {
             throw new IllegalArgumentException("Organizer tidak valid atau user bukan organizer.");
         }
 
-<<<<<<< Updated upstream
-        // Validasi venue & total capacity
-=======
->>>>>>> Stashed changes
         Venue venue = venueRepository.findById(venueId);
         if (venue == null) {
             throw new ResourceNotFoundException("Venue tidak ditemukan.");
@@ -179,21 +157,13 @@ public class EventService {
             throw new IllegalArgumentException("Total kapasitas event (" + totalEventCapacity + ") melebihi kapasitas maksimum venue (" + venue.getMaxCapacity() + ").");
         }
 
-<<<<<<< Updated upstream
-        // Validasi tidak ada jadwal bentrok di venue & tanggal yang sama
-=======
->>>>>>> Stashed changes
         if (eventRepository.existsByVenueAndDate(venueId, date, null)) {
             throw new IllegalArgumentException("Sudah ada event lain di venue yang sama pada tanggal tersebut.");
         }
 
-        String id = "EVT-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        String id = UniformIdGenerator.generateId("EVT-");
         Event newEvent;
 
-<<<<<<< Updated upstream
-        // Instansiasi subclass berdasarkan tipe
-=======
->>>>>>> Stashed changes
         switch (type != null ? type.toLowerCase() : "") {
             case "concert":
                 newEvent = new Concert(id, name, venueId, organizerId, date, basePrice);
@@ -232,10 +202,6 @@ public class EventService {
         }
 
         if (date != null && !date.trim().isEmpty()) {
-<<<<<<< Updated upstream
-            // Jika tanggal diubah, pastikan tidak bentrok di jadwal venue yang sama (kecuali dengan dirinya sendiri)
-=======
->>>>>>> Stashed changes
             if (!date.equals(existingEvent.getDate())) {
                 if (eventRepository.existsByVenueAndDate(existingEvent.getVenueId(), date, id)) {
                     throw new IllegalArgumentException("Sudah ada event lain di venue yang sama pada tanggal tersebut.");
@@ -250,10 +216,6 @@ public class EventService {
     }
 
     public List<Map<String, Object>> getPriceSummary() {
-<<<<<<< Updated upstream
-        // Fetch seluruh data event untuk polimorfisme
-=======
->>>>>>> Stashed changes
         List<Event> events = eventRepository.findAll(null);
         List<Map<String, Object>> summaryList = new ArrayList<>();
 
@@ -266,10 +228,6 @@ public class EventService {
             Map<String, Double> prices = new LinkedHashMap<>();
             Map<String, Map<String, Integer>> capacities = eventRepository.findCapacities(event.getId());
 
-<<<<<<< Updated upstream
-            // Polymorphism: Pemanggilan calculateTicketPrice() memanfaatkan late binding
-=======
->>>>>>> Stashed changes
             for (String category : capacities.keySet()) {
                 prices.put(category, event.calculateTicketPrice(category));
             }

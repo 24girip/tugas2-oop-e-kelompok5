@@ -11,9 +11,8 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
-//Author: ager, ...
+//Author: Ager
 
 public class UserService {
 
@@ -38,6 +37,14 @@ public class UserService {
         this.ticketRepository = new TicketRepository();
     }
 
+    /**
+     * Mengambil semua data User berdasarkan query parameters melalui repository.
+     * @param queryParams sebuah Map yang berisi key dan value dari query parameter. 
+     * (e.g., role -> organizer, role -> user)
+     * @return sebuah List of Map yang berupa kumpulan data User yang berhasil diambil.
+     * @throws IllegalArgumentException jika parameter tidak valid, parameter tidak diizinkan
+     * atau value dari parameter kosong.
+     */
     public List<Map<String, Object>> getAllUsers(Map<String, String> queryParams) {
         Map<String, String> conditions = new HashMap<>();
         List<User> users;
@@ -52,7 +59,7 @@ public class UserService {
             if (!isColumnInList(key, ALLOWED_FILTER_COLUMNS)) {
                 throw new IllegalArgumentException("Parameter '" + key + "' tidak diizinkan.");
             }
-            if (value.isEmpty()) {
+            if (value == null || value.isEmpty()) {
                 throw new IllegalArgumentException("Value dari parameter '" + key + "' kosong.");
             }
             conditions.put(key, value);
@@ -73,6 +80,12 @@ public class UserService {
         return responseList;
     }
 
+    /**
+     * Mengambil data User spesifik berdasarkan id melalui repository.
+     * @param id sebuah String id yang mewakili User.
+     * @return sebuah Map yang berisikan data User.
+     * @throws ResourceNotFoundException jika User dengan id yang diberikan tidak ditemukan.
+     */
     public Map<String, Object> getUserDetail(String id) {
         User user = userRepository.findById(id);
         if (user == null) {
@@ -98,9 +111,16 @@ public class UserService {
         return response;
     }
 
+    /**
+     * Memvalidasi requestBody untuk membuat User, lalu menginstruksikannya ke repository.
+     * @param requestBody sebuah Map yang berisi data User yang akan dibuat.
+     * @return data User yang telah berhasil dibuat.
+     * @throws IllegalArgumentException jika requestBody kosong, field penting, seperti: 'name', 'email',
+     * tidak diberikan, atau jika role bukan berupa 'buyer' atau 'organizer'
+     */ 
     public Map<String, Object> createUser(Map<String, Object> requestBody) {
         if (requestBody == null || requestBody.isEmpty()) {
-            throw new IllegalArgumentException("Request body harus berformat JSON.");
+            throw new IllegalArgumentException("Request body harus berformat JSON dan tidak boleh kosong.");
         }
 
         String name = (String) requestBody.get("name");
@@ -109,10 +129,10 @@ public class UserService {
         String role = (String) requestBody.get("role");
 
         if (name == null || name.trim().isEmpty()) {
-            throw new IllegalArgumentException("Field 'name' wajib diisi.");
+            throw new IllegalArgumentException("Field 'name' tidak boleh kosong.");
         }
         if (email == null || email.trim().isEmpty()) {
-            throw new IllegalArgumentException("Field 'email' wajib diisi.");
+            throw new IllegalArgumentException("Field 'email' tidak boleh kosong.");
         }
 
         if (role == null || role.trim().isEmpty()) {
@@ -125,9 +145,7 @@ public class UserService {
                 throw new IllegalArgumentException("Field 'role' harus berupa 'buyer' atau 'organizer'.");
             }
         }
-
-
-        String id = "USR-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        String id = UniformIdGenerator.generateId("USR-");
 
         User newUser = new User(id, name, email, phone, role);
         userRepository.save(newUser);
@@ -135,6 +153,15 @@ public class UserService {
         return getUserDetail(id);
     }
 
+    /**
+     * Memvalidasi requestBody untuk update kolom data tertentu pada User, lalu menginstruksikannya ke repository.
+     * @param id sebuah String id yang mewakili User.
+     * @param requestBody sebuah Map yang berisi field atau kolom data yang ingin di-update
+     * pada User yang diwakili id.
+     * @throws IllegalArgumentException jika requestBody kosong, mencoba update pada field data yang sensitif, 
+     * tidak valid, atau kosong.
+     * @throws ResourceNotFoundException jika User dengan id yang diberikan tidak ditemukan.
+     */
     public Map<String, Object> updateUser(String id, Map<String, Object> requestBody) {
         if (requestBody == null || requestBody.isEmpty()) {
             throw new IllegalArgumentException("Request body harus berformat JSON dan tidak boleh kosong.");
@@ -142,7 +169,7 @@ public class UserService {
         
         User existingUser = userRepository.findById(id);
         if (existingUser == null) {
-            throw new UserNotFoundException("User dengan id '" + id + "' tidak ditemukan.");
+            throw new ResourceNotFoundException("User dengan id '" + id + "' tidak ditemukan.");
         }
 
         Map<String, String> fields = new LinkedHashMap<>();
@@ -152,19 +179,19 @@ public class UserService {
             Object valueObj = field.getValue();
 
             if (valueObj == null) {
-                 throw new IllegalArgumentException("Kolom data '" + key + "' tidak boleh null."); 
+                 throw new IllegalArgumentException("Field '" + key + "' tidak boleh kosong."); 
             }
             
             String value = (String) valueObj;
 
             if (value.trim().isEmpty()) {
-                throw new IllegalArgumentException("Kolom data '" + key + "' tidak boleh kosong."); 
+                throw new IllegalArgumentException("Field '" + key + "' tidak boleh kosong."); 
             }
             if (!isColumnInList(key, AVAILABLE_COLUMNS)) {
-                throw new IllegalArgumentException("Kolom data '" + key + "' tidak valid.");
+                throw new IllegalArgumentException("Field '" + key + "' tidak valid.");
             }
             if (!isColumnInList(key, UPDATABLE_COLUMNS)) {
-                throw new IllegalArgumentException("Tidak diizinkan memperbarui kolom data '" + key + "'.");
+                throw new IllegalArgumentException("Tidak diizinkan memperbarui field '" + key + "'.");
             }
 
             fields.put(key, value.trim());

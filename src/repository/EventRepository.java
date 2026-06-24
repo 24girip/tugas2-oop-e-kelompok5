@@ -184,8 +184,26 @@ public class EventRepository {
         }
         return result;
     }
-
-
+    public int getRemainingCapacity(String eventId, String category) {
+        String query = "SELECT (total - filled) AS remaining FROM capacities WHERE event_id = ? AND category = ?";
+        
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement ps = conn.prepareStatement(query)) {
+             
+            ps.setString(1, eventId);
+            ps.setString(2, category);
+            
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt("remaining");
+                }
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e.getMessage());
+        }
+        
+        return 0;
+    }
     public void incrementFilled(String eventId, String category, int amount) {
         try (Connection conn = DatabaseManager.getConnection();
              PreparedStatement ps = conn.prepareStatement(

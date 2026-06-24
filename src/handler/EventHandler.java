@@ -2,90 +2,89 @@ package handler;
 
 import server.Request;
 import server.Response;
-// import service.EventService;
+import service.EventService;
 import exception.*;
 
 import java.util.List;
 import java.util.Map;
 
-/*TO-DO: Error Handling & Link to Services 
-(this, TicketHandler, dan Venue Handler)*/
+//Author: Ager
 
 public class EventHandler {
-	// private EventService eventService;
-	// public EventHandler(){
-	// 	this.eventService = new EventService();
-	// }
+	private EventService eventService;
+	public EventHandler(){
+		this.eventService = new EventService();
+	}
 	public void getAllEvents(Request req, Response res){
 		try{
-			Map<String, String> queryParams = req.getQueryParams();
-			for (var entry : queryParams.entrySet()) {
-				// Debug
-				System.out.println(entry.getKey() + "---" + entry.getValue());
-			}
-			// Koresponden di Service layer nanti parameter argumenya (Map<String, String> queryParams)
+			String type = req.getQueryParam("type");
+			String dateFrom = req.getQueryParam("dateFrom");
 
-			// List<Map<String, Object>> eventsData = {eventService};
-			// res.sendSuccess(eventsData);
+			List<Map<String, Object>> eventsData = eventService.getAllEvents(type, dateFrom);
+			res.sendSuccess(eventsData);
 		} catch(Exception e) {
-			res.sendError(500, "Internal Server Error: " + e.getMessage());
+			res.sendError(500, "Error tak terduga di server: " + e.getMessage());
+			e.printStackTrace();
 		}
 	}
 	public void getEventById(Request req, Response res){
 		try{
 			String id = req.getPathParam("id");
-			System.out.println("id -> " + id);
-			// Koresponden di Service layer nanti parameter argumenya (String id)
-
-			// Map<String, Object> eventData = {eventService};
-			// res.sendSuccess(eventData);
+			Map<String, Object> eventData = eventService.getEventDetail(id);
+			res.sendSuccess(eventData);
+		} catch (EventNotFoundException e){
+			res.sendError(404, e.getMessage());
+			e.printStackTrace();
 		} catch(Exception e) {
 			res.sendError(500, "Internal Server Error: " + e.getMessage());
+			e.printStackTrace();
 		}
 	}
 	public void createEvent(Request req, Response res){
 		try{
 			Map<String, Object> body = req.getJSON();
-			for (var entry : body.entrySet()) {
-				// Debug
-				System.out.println(entry.getKey() + " ::: " + entry.getValue());
-			}
-			// Koresponden di Service layer nanti parameter argumenya (Map<String, Object> body)
 
-			// Map<String, Object> createdEvent = {eventService};
-			// res.sendCreated(createdEvent);
+			Map<String, Object> createdEvent = eventService.createEvent(body);
+			res.sendCreated(createdEvent);
 			
+		} catch(ResourceNotFoundException e){
+			res.sendError(404, e.getMessage());
+			e.printStackTrace();
+		} catch(IllegalArgumentException e){
+			res.sendError(400, e.getMessage());
+			e.printStackTrace();
+
 		} catch(Exception e) {
 			res.sendError(500, "Internal Server Error: " + e.getMessage());
+			e.printStackTrace();
 		}
 	}
 	public void updateEvent(Request req, Response res){
 		String id = req.getPathParam("id");
 		try{
 			Map<String, Object> body = req.getJSON();
-			for (var entry : body.entrySet()) {
-				// Debug
-				System.out.println(entry.getKey() + " ::: " + entry.getValue());
-			}
-			// Koresponden di Service layer nanti parameter argumenya (String id)
 
-			// Map<String, Object> updatedEvent = {eventService};
-			// res.sendSuccess(updatedEvent);
-			
+			Map<String, Object> updatedEvent = eventService.updateEvent(id, body);
+			res.sendSuccess(updatedEvent);
+		} catch(EventNotFoundException e){
+			res.sendError(404, e.getMessage());
+			e.printStackTrace();
+		} catch(IllegalArgumentException e){
+			res.sendError(400, e.getMessage());
+			e.printStackTrace();
 		} catch(Exception e) {
 			res.sendError(500, "Internal Server Error: " + e.getMessage());
+			e.printStackTrace();
 		}
 	}
 	public void getPriceSummary(Request req, Response res){
 		try {
-			System.out.println("Test!");
-			// List<Map<String, Object>> priceSummaryData = {eventService};
-			// res.sendSuccess(priceSummaryData);
-
-			// Koresponden di Service layer nanti parameter argumenya gak ada
+			List<Map<String, Object>> priceSummaryData = eventService.getPriceSummary();
+			res.sendSuccess(priceSummaryData);
 			
 		} catch(Exception e) {
 			res.sendError(500, "Internal Server Error: " + e.getMessage());
+			e.printStackTrace();
 		}
 	}
 	public void getSales(Request req, Response res){
