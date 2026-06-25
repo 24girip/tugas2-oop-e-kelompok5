@@ -35,7 +35,7 @@ public class EventHandler {
 			res.sendError(404, e.getMessage());
 			e.printStackTrace();
 		} catch(Exception e) {
-			res.sendError(500, "Internal Server Error: " + e.getMessage());
+			res.sendError(500, "Error tak terduga di server: " + e.getMessage());
 			e.printStackTrace();
 		}
 	}
@@ -54,7 +54,7 @@ public class EventHandler {
 			e.printStackTrace();
 
 		} catch(Exception e) {
-			res.sendError(500, "Internal Server Error: " + e.getMessage());
+			res.sendError(500, "Error tak terduga di server: " + e.getMessage());
 			e.printStackTrace();
 		}
 	}
@@ -72,7 +72,7 @@ public class EventHandler {
 			res.sendError(400, e.getMessage());
 			e.printStackTrace();
 		} catch(Exception e) {
-			res.sendError(500, "Internal Server Error: " + e.getMessage());
+			res.sendError(500, "Error tak terduga di server: " + e.getMessage());
 			e.printStackTrace();
 		}
 	}
@@ -82,19 +82,24 @@ public class EventHandler {
 			res.sendSuccess(priceSummaryData);
 			
 		} catch(Exception e) {
-			res.sendError(500, "Internal Server Error: " + e.getMessage());
+			res.sendError(500, "Error tak terduga di server: " + e.getMessage());
 			e.printStackTrace();
 		}
 	}
 	public void getSales(Request req, Response res){
 		String eventId = req.getQueryParam("eventId");
 		try{
-			System.out.println(eventId);
-			// List<Map<String, Object>> salesData = eventService.getEventSales(id);
-			// res.sendSuccess(salesData);
-			
+			Map<String, Object> salesData = eventService.getSalesReport(eventId);
+			res.sendSuccess(salesData);
+		} catch (EventNotFoundException e) {
+			res.sendError(404, e.getMessage());
+			e.printStackTrace();
+		} catch(IllegalArgumentException e){
+			res.sendError(400, e.getMessage());
+			e.printStackTrace();
 		} catch(Exception e) {
-			res.sendError(500, "Internal Server Error: " + e.getMessage());
+			res.sendError(500, "Error tak terduga di server: " + e.getMessage());
+			e.printStackTrace();
 		}
 	}
 }

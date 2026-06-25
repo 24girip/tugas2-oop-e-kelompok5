@@ -325,4 +325,44 @@ public class EventService {
 
         return summaryList;
     }
+
+    public Map<String, Object> getSalesReport(String eventId) {
+        if (eventId == null || eventId.trim().isEmpty()) {
+            throw new IllegalArgumentException("Id Event tidak diberikan.");
+        }
+
+        Event existingEvent = eventRepository.findById(eventId);
+        if (existingEvent == null) {
+            throw new EventNotFoundException("Event dengan id '" + eventId + "' tidak ditemukan.");
+        }
+
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("id", existingEvent.getId());
+        details.put("name", existingEvent.getName());
+        details.put("type", existingEvent.getType());
+
+        Map<String, Map<String, Integer>> caps = eventRepository.findCapacities(eventId); 
+        
+        Map<String, Integer> ticketSoldPerCategory = new LinkedHashMap<>();
+        Map<String, Double> revenuePerCategory = new LinkedHashMap<>();
+        if (caps != null) {
+            for (Map.Entry<String, Map<String, Integer>> entry : caps.entrySet()) {
+                String category = entry.getKey();
+                Map<String, Integer> categoryDetails = entry.getValue();
+                int ticketsSold = (categoryDetails != null && categoryDetails.get("filled") != null) 
+                                  ? categoryDetails.get("filled") 
+                                  : 0;
+
+                double ticketPrice = existingEvent.calculateTicketPrice(category);
+                
+                ticketSoldPerCategory.put(category, ticketsSold);
+                revenuePerCategory.put(category, ticketsSold * ticketPrice);
+            }
+        }
+
+        details.put("ticketsSold", ticketSoldPerCategory);
+        details.put("revenuePerCategory", revenuePerCategory);
+
+        return details;
+    }
 }
