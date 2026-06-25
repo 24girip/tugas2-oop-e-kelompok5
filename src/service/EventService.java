@@ -195,7 +195,7 @@ public class EventService {
             throw new IllegalArgumentException("Sudah ada event lain di venue yang sama pada tanggal tersebut.");
         }
 
-        String id = UniformIdGenerator.generateId("EVT-");
+        String id = GlobalUtility.generateId("EVT-");
         Event newEvent;
 
         switch (type.toLowerCase()) {
