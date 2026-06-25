@@ -48,7 +48,7 @@ public class TicketHandler {
 	public void purchaseTicket(Request req, Response res){
 		try {
 			Map<String, Object> body = req.getJSON();
-			Map<String, Object> purchasedTicket = ticketService.buyTicket(body);
+			Map<String, Object> purchasedTicket = ticketService.purchaseTicket(body);
 			res.sendCreated(purchasedTicket);
 		} catch (TicketSoldOutException e){
 			res.sendError(400, e.getMessage());

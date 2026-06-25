@@ -1,13 +1,14 @@
 package model;
+import java.util.List;
 
 public abstract class Event {
-    private String id;
-    private String type;
-    private String name;
-    private String venueId;
-    private String organizerId;
-    private String date;
-    private double basePrice;
+    protected String id;
+    protected String type;
+    protected String name;
+    protected String venueId;
+    protected String organizerId;
+    protected String date;
+    protected double basePrice;
 
     public Event() {
     }
@@ -24,6 +25,7 @@ public abstract class Event {
     }
 
     public abstract double calculateTicketPrice(String category);
+    public abstract List<String> getCategories();
 
     public String getId() {
         return id;

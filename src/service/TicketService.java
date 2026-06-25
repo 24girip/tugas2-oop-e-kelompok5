@@ -31,13 +31,6 @@ public class TicketService {
         this.userRepository = new UserRepository();
     }
 
-    private boolean isColumnInList(String column, List<String> list) {
-        if (column == null || column.trim().isEmpty()) {
-            return false;
-        }
-        return list.contains(column.trim());
-    }
-
     public List<Map<String, Object>> getAllTickets(Map<String, String> queryParams) {
         Map<String, String> conditions = new HashMap<>();
 
@@ -46,7 +39,7 @@ public class TicketService {
                 String key = entry.getKey().trim();
                 String value = entry.getValue().trim();
 
-                if (!isColumnInList(key, ALLOWED_FILTER_COLUMNS)) {
+                if (!GlobalUtility.isInList(key, ALLOWED_FILTER_COLUMNS)) {
                     throw new IllegalArgumentException("Parameter '" + key + "' tidak diizinkan atau tidak dikenali.");
                 }
                 if (value == null || value.isEmpty()) {
@@ -74,22 +67,37 @@ public class TicketService {
         return mapTicketToDetail(ticket, null, null);
     }
 
-    public Map<String, Object> buyTicket(Map<String, Object> requestBody) {
+    public Map<String, Object> purchaseTicket(Map<String, Object> requestBody) {
         if (requestBody == null || requestBody.isEmpty()) {
             throw new IllegalArgumentException("Request body harus berformat JSON dan tidak boleh kosong.");
         }
 
-        String eventId = (String) requestBody.get("eventId");
-        String userId = (String) requestBody.get("userId");
-        String category = (String) requestBody.get("category");
-        Integer quantityObj = (Integer) requestBody.get("quantity");
+        String eventId = GlobalUtility.extractString(requestBody, "eventId");
+        String userId = GlobalUtility.extractString(requestBody, "userId");
+        String category = GlobalUtility.extractString(requestBody, "category");
+        Object quantityObj = requestBody.get("quantity");
 
-        if (eventId == null || eventId.trim().isEmpty()) throw new IllegalArgumentException("Field 'eventId' tidak boleh kosong.");
-        if (userId == null || userId.trim().isEmpty()) throw new IllegalArgumentException("Field 'userId' tidak boleh kosong.");
-        if (category == null || category.trim().isEmpty()) throw new IllegalArgumentException("Field 'category' tidak boleh kosong.");
-        if (quantityObj == null || quantityObj <= 0) throw new IllegalArgumentException("Field 'quantity' harus lebih dari 0.");
+        if (eventId == null) {
+            throw new IllegalArgumentException("Field 'eventId' tidak boleh kosong.");
+        }
 
-        int quantity = quantityObj;
+        if (userId == null) {
+            throw new IllegalArgumentException("Field 'userId' tidak boleh kosong.");
+        }
+
+        if (category == null) {
+            throw new IllegalArgumentException("Field 'category' tidak boleh kosong.");
+        }
+
+        if (quantityObj == null || String.valueOf(quantityObj).trim().isEmpty()) {
+            throw new IllegalArgumentException("Field 'quantity' tidak boleh kosong.");
+        }
+
+        int quantity = Integer.parseInt(String.valueOf(quantityObj).trim());
+
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("Field 'quantity' harus lebih dari 0.");
+        }
 
         User user = userRepository.findById(userId);
         if (user == null) {
@@ -101,18 +109,30 @@ public class TicketService {
             throw new EventNotFoundException("Event dengan id '" + eventId + "' tidak ditemukan.");
         }
 
+        LocalDate purchaseDate = LocalDate.now();
+        LocalDate eventDate = LocalDate.parse(event.getDate());
+
+        if (purchaseDate.isAfter(eventDate)) {
+            throw new IllegalArgumentException("Tidak dapat membeli tiket untuk event yang sudah berlalu.");
+        }
+
+        if (!GlobalUtility.isInList(category, event.getCategories())) {
+            throw new IllegalArgumentException("Event ini tidak memiliki kategori tiket '" + category + "'.");
+        }
+
         int remaining = eventRepository.getRemainingCapacity(eventId, category);
-        if (quantity > remaining) throw new TicketSoldOutException("Kapasitas untuk kategori ini sudah habis.");
+        if (quantity > remaining) {
+            throw new TicketSoldOutException("Kapasitas untuk kategori ini sudah habis.");
+        }
 
         double unitPrice = event.calculateTicketPrice(category);
         double totalPrice = unitPrice * quantity;
 
-        String newId = UniformIdGenerator.generateId("TKT-");
-        String purchaseDate = LocalDate.now().toString();
+        String newId = GlobalUtility.generateId("TKT-");
         String status = "active";
         double refundAmount = 0.0;
 
-        Ticket newTicket = new Ticket(newId, eventId, userId, category, quantity, unitPrice, totalPrice, purchaseDate, status, refundAmount);
+        Ticket newTicket = new Ticket(newId, eventId, userId, category, quantity, unitPrice, totalPrice, purchaseDate.toString(), status, refundAmount);
         ticketRepository.save(newTicket);
 
         return mapTicketToDetail(newTicket, event, user);
@@ -121,16 +141,16 @@ public class TicketService {
     public Map<String, Object> refundTicket(String id) {
         Ticket ticket = ticketRepository.findById(id);
         if (ticket == null) {
-            throw new ResourceNotFoundException("Proses refund gagal! Tiket dengan id '" + id + "' tidak ditemukan.");
+            throw new ResourceNotFoundException("Tiket dengan id '" + id + "' tidak ditemukan.");
         }
 
         if ("refunded".equalsIgnoreCase(ticket.getStatus())) {
-            throw new RefundNotAllowedException("Maaf, tiket ini sudah pernah di-refund sebelumnya.");
+            throw new RefundNotAllowedException("Tiket ini sudah pernah di-refund sebelumnya.");
         }
 
         Event event = eventRepository.findById(ticket.getEventId());
         if (event == null) {
-            throw new EventNotFoundException("Event terkait tiket ini sudah tidak ditemukan.");
+            throw new EventNotFoundException("Event terkait tiket ini tidak ditemukan.");
         }
 
         if (!(event instanceof Refundable)) {

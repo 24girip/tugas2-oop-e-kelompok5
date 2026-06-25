@@ -16,6 +16,8 @@ public class VenueService {
 
     private final VenueRepository venueRepository;
     private final EventRepository eventRepository;
+    
+    private static final List<String> UPDATABLE_COLUMNS = List.of("name", "address", "maxCapacity");
 
     public VenueService() {
         this.venueRepository = new VenueRepository();
@@ -27,7 +29,7 @@ public class VenueService {
         List<Map<String, Object>> venueList = new ArrayList<>();
         
         for (Venue venue : venues) {
-            Map<String, Object> venueData = new HashMap<>();
+            Map<String, Object> venueData = new LinkedHashMap<>();
             venueData.put("id", venue.getId());
             venueData.put("name", venue.getName());
             venueData.put("address", venue.getAddress());
@@ -72,29 +74,37 @@ public class VenueService {
         if (data == null || data.isEmpty()) {
             throw new IllegalArgumentException("Request body harus berformat JSON dan tidak boleh kosong.");
         }
-        if (!data.containsKey("name") || data.get("name") == null || String.valueOf(data.get("name")).trim().isEmpty()) {
-            throw new IllegalArgumentException("Field 'name' tidak boleh kosong");
-        }
-        if (!data.containsKey("address") || data.get("address") == null || String.valueOf(data.get("address")).trim().isEmpty()) {
-            throw new IllegalArgumentException("Field 'address' tidak boleh kosong");
-        }
-        if (!data.containsKey("maxCapacity") || data.get("maxCapacity") == null) {
-            throw new IllegalArgumentException("Field 'maxCapacity' tidak boleh kosong");
+        for (String key : data.keySet()) {
+            if (!GlobalUtility.isInList(key.trim(), UPDATABLE_COLUMNS)) {
+                throw new IllegalArgumentException("Field '" + key + "' bukan merupakan kolom data yang valid.");
+            }
         }
 
-        int validatedCapacity = parseCapacity(data.get("maxCapacity"));
+        String name = GlobalUtility.extractString(data, "name");
+        String address = GlobalUtility.extractString(data, "address");
+        Object maxCapacityObj = data.get("maxCapacity");
+
+        if (name == null) {
+            throw new IllegalArgumentException("Field 'name' tidak boleh kosong.");
+        }
+        if (address == null) {
+            throw new IllegalArgumentException("Field 'address' tidak boleh kosong.");
+        }
+        if (maxCapacityObj == null || String.valueOf(maxCapacityObj).trim().isEmpty()) {
+            throw new IllegalArgumentException("Field 'maxCapacity' tidak boleh kosong.");
+        }
+
+        int validatedCapacity = parseCapacity(maxCapacityObj);
 
         Venue venue = new Venue();
-        String generatedId = UniformIdGenerator.generateId("VNU-");
-
-        venue.setId(generatedId);
-        venue.setName(String.valueOf(data.get("name")).trim());
-        venue.setAddress(String.valueOf(data.get("address")).trim());
+        venue.setId(GlobalUtility.generateId("VNU-"));
+        venue.setName(name);
+        venue.setAddress(address);
         venue.setMaxCapacity(validatedCapacity);
 
         venueRepository.save(venue);
 
-        Map<String, Object> response = new HashMap<>();
+        Map<String, Object> response = new LinkedHashMap<>();
         response.put("id", venue.getId());
         response.put("name", venue.getName());
         response.put("address", venue.getAddress());
@@ -107,40 +117,41 @@ public class VenueService {
         if (data == null || data.isEmpty()) {
             throw new IllegalArgumentException("Request body harus berformat JSON dan tidak boleh kosong.");
         }
-
         Venue venue = venueRepository.findById(id.trim());
         if (venue == null) {
-            throw new ResourceNotFoundException("Venue dengan id '" + id + "'tidak ditemukan.");
+            throw new ResourceNotFoundException("Venue dengan id '" + id + "' tidak ditemukan.");
         }
 
+        for (String key : data.keySet()) {
+            if (!GlobalUtility.isInList(key.trim(), UPDATABLE_COLUMNS)) {
+                throw new IllegalArgumentException("Field '" + key + "' bukan merupakan kolom data yang valid.");
+            }
+        }
         if (data.containsKey("name")) {
-            Object nameObj = data.get("name");
-            if (nameObj == null || String.valueOf(nameObj).trim().isEmpty()) {
+            String name = GlobalUtility.extractString(data, "name");
+            if (name == null) {
                 throw new IllegalArgumentException("Field 'name' tidak boleh kosong.");
             }
-            venue.setName(String.valueOf(nameObj).trim());
+            venue.setName(name);
         }
-
         if (data.containsKey("address")) {
-            Object addressObj = data.get("address");
-            if (addressObj == null || String.valueOf(addressObj).trim().isEmpty()) {
+            String address = GlobalUtility.extractString(data, "address");
+            if (address == null) {
                 throw new IllegalArgumentException("Field 'address' tidak boleh kosong.");
             }
-            venue.setAddress(String.valueOf(addressObj).trim());
+            venue.setAddress(address);
         }
-
         if (data.containsKey("maxCapacity")) {
             Object capacityObj = data.get("maxCapacity");
-            if (capacityObj == null) {
+            if (capacityObj == null || String.valueOf(capacityObj).trim().isEmpty()) {
                 throw new IllegalArgumentException("Field 'maxCapacity' tidak boleh kosong.");
             }
-            int validatedCapacity = parseCapacity(capacityObj);
-            venue.setMaxCapacity(validatedCapacity);
+            venue.setMaxCapacity(parseCapacity(capacityObj));
         }
 
         venueRepository.update(venue);
 
-        Map<String, Object> response = new HashMap<>();
+        Map<String, Object> response = new LinkedHashMap<>();
         response.put("id", venue.getId());
         response.put("name", venue.getName());
         response.put("address", venue.getAddress());

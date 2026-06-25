@@ -28,19 +28,36 @@ public class EventService {
     private UserRepository userRepository;
     private VenueRepository venueRepository;
 
+    private static List<String> SEMINAR_CATEGORIES = List.of("general");
+    private static List<String> SPORT_MATCH_CATEGORIES = List.of("tribune", "vip", "vvip");
+    private static List<String> CONCERT = List.of("vip", "regular", "festival");
+
+    private static List<String> ALLOWED_FILTER_COLUMNS = List.of("type", "dateFrom");
+    private static List<String> UPDATABLE_COLUMNS = List.of("name", "date", "basePrice");
+    private static List<String> CREATION_COLUMNS = List.of("type", "name", "venueId", "organizerId", "date", "basePrice", "capacity");
+
+
     public EventService() {
         this.eventRepository = new EventRepository();
         this.userRepository = new UserRepository();
         this.venueRepository = new VenueRepository();
     }
 
-    public List<Map<String, Object>> getAllEvents(String type, String dateFrom) {
+    public List<Map<String, Object>> getAllEvents(Map<String, String> queryParams) {
         Map<String, String> filters = new HashMap<>();
-        if (type != null && !type.trim().isEmpty()) {
-            filters.put("type", type.trim());
-        }
-        if (dateFrom != null && !dateFrom.trim().isEmpty()) {
-            filters.put("dateFrom", dateFrom.trim());
+        if (queryParams != null) {
+            for (Map.Entry<String, String> entry : queryParams.entrySet()) {
+                String key = entry.getKey().trim();
+                String value = entry.getValue().trim();
+
+                if (!GlobalUtility.isInList(key, ALLOWED_FILTER_COLUMNS)) {
+                    throw new IllegalArgumentException("Parameter '" + key + "' tidak diizinkan atau tidak dikenali.");
+                }
+                if (value == null || value.isEmpty()) {
+                    throw new IllegalArgumentException("Value dari parameter '" + key + "' kosong.");
+                }
+                filters.put(key, value);
+            }
         }
 
         List<Event> events = eventRepository.findAll(filters);
@@ -118,16 +135,48 @@ public class EventService {
 
         return response;
     }
-
     public Map<String, Object> createEvent(Map<String, Object> data) {
-        String type = (String) data.get("type");
-        String name = (String) data.get("name");
-        String venueId = (String) data.get("venueId");
-        String organizerId = (String) data.get("organizerId");
-        String date = (String) data.get("date");
-        
-        Number basePriceNum = (Number) data.get("basePrice");
-        double basePrice = basePriceNum != null ? basePriceNum.doubleValue() : 0.0;
+        if (data == null || data.isEmpty()) {
+            throw new IllegalArgumentException("Request body harus berformat JSON dan tidak boleh kosong.");
+        }
+        for (String key : data.keySet()) {
+            if (!GlobalUtility.isInList(key.trim(), CREATION_COLUMNS)) {
+                throw new IllegalArgumentException("Field '" + key + "' bukan merupakan kolom data yang valid.");
+            }
+        }
+        String type = GlobalUtility.extractString(data, "type");
+        String name = GlobalUtility.extractString(data, "name");
+        String venueId = GlobalUtility.extractString(data, "venueId");
+        String organizerId = GlobalUtility.extractString(data, "organizerId");
+        String date = GlobalUtility.extractString(data, "date");
+
+        if (type == null) {
+            throw new IllegalArgumentException("Field 'type' tidak boleh kosong.");
+        }
+        if (name == null) {
+            throw new IllegalArgumentException("Field 'name' tidak boleh kosong.");
+        }
+        if (venueId == null) {
+            throw new IllegalArgumentException("Field 'venueId' tidak boleh kosong.");
+        }
+        if (organizerId == null) {
+            throw new IllegalArgumentException("Field 'organizerId' tidak boleh kosong.");
+        }
+        if (date == null) {
+            throw new IllegalArgumentException("Field 'date' tidak boleh kosong.");
+        }
+
+        Object basePriceObj = data.get("basePrice");
+        if (basePriceObj == null || String.valueOf(basePriceObj).trim().isEmpty()) {
+            throw new IllegalArgumentException("Field 'basePrice' tidak boleh kosong.");
+        }
+
+        double basePrice;
+        try {
+            basePrice = Double.parseDouble(String.valueOf(basePriceObj).trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Field 'basePrice' harus berupa angka yang valid.");
+        }
 
         @SuppressWarnings("unchecked")
         Map<String, Object> rawCapacity = (Map<String, Object>) data.get("capacity");
@@ -142,21 +191,6 @@ public class EventService {
             throw new ResourceNotFoundException("Venue tidak ditemukan.");
         }
 
-        Map<String, Integer> capacityMap = new LinkedHashMap<>();
-        int totalEventCapacity = 0;
-        
-        if (rawCapacity != null) {
-            for (Map.Entry<String, Object> entry : rawCapacity.entrySet()) {
-                int capValue = ((Number) entry.getValue()).intValue();
-                capacityMap.put(entry.getKey(), capValue);
-                totalEventCapacity += capValue;
-            }
-        }
-
-        if (totalEventCapacity > venue.getMaxCapacity()) {
-            throw new IllegalArgumentException("Total kapasitas event (" + totalEventCapacity + ") melebihi kapasitas maksimum venue (" + venue.getMaxCapacity() + ").");
-        }
-
         if (eventRepository.existsByVenueAndDate(venueId, date, null)) {
             throw new IllegalArgumentException("Sudah ada event lain di venue yang sama pada tanggal tersebut.");
         }
@@ -164,7 +198,7 @@ public class EventService {
         String id = UniformIdGenerator.generateId("EVT-");
         Event newEvent;
 
-        switch (type != null ? type.toLowerCase() : "") {
+        switch (type.toLowerCase()) {
             case "concert":
                 newEvent = new Concert(id, name, venueId, organizerId, date, basePrice);
                 break;
@@ -178,30 +212,83 @@ public class EventService {
                 throw new IllegalArgumentException("Tipe event tidak valid: " + type);
         }
 
+        Map<String, Integer> capacityMap = new LinkedHashMap<>();
+        int totalEventCapacity = 0;
+
+        if (rawCapacity != null) {
+            for (Map.Entry<String, Object> entry : rawCapacity.entrySet()) {
+                if (!GlobalUtility.isInList(entry.getKey(), newEvent.getCategories())) {
+                    throw new IllegalArgumentException("Event dengan tipe ini tidak mendukung kategori '" + entry.getKey() + "'. Kategori didukung: " + newEvent.getCategories().toString());
+                }
+
+                Object capValueObj = entry.getValue();
+                if (capValueObj == null || String.valueOf(capValueObj).trim().isEmpty()) {
+                    throw new IllegalArgumentException("Kapasitas untuk kategori '" + entry.getKey() + "' tidak boleh kosong.");
+                }
+
+                int capValue;
+                try {
+                    capValue = Integer.parseInt(String.valueOf(capValueObj).trim());
+                } catch (NumberFormatException e) {
+                    throw new IllegalArgumentException("Kapasitas untuk kategori '" + entry.getKey() + "' harus berupa angka yang valid.");
+                }
+
+                capacityMap.put(entry.getKey(), capValue);
+                totalEventCapacity += capValue;
+            }
+        }
+
+        if (totalEventCapacity > venue.getMaxCapacity()) {
+            throw new IllegalArgumentException("Total kapasitas event (" + totalEventCapacity + ") melebihi kapasitas maksimum venue (" + venue.getMaxCapacity() + ").");
+        }
+
         eventRepository.save(newEvent, capacityMap);
 
         return getEventDetail(id);
     }
 
     public Map<String, Object> updateEvent(String id, Map<String, Object> data) {
+        if (data == null || data.isEmpty()) {
+            throw new IllegalArgumentException("Request body harus berformat JSON dan tidak boleh kosong.");
+        }
+
         Event existingEvent = eventRepository.findById(id);
         if (existingEvent == null) {
             throw new EventNotFoundException("Event dengan id '" + id + "' tidak ditemukan.");
         }
 
-        String name = (String) data.get("name");
-        String date = (String) data.get("date");
-        Number basePriceNum = (Number) data.get("basePrice");
+        for (String key : data.keySet()) {
+            if (!GlobalUtility.isInList(key.trim(), UPDATABLE_COLUMNS)) {
+                throw new IllegalArgumentException("Field '" + key + "' bukan merupakan kolom data yang valid.");
+            }
+        }
 
-        if (name != null && !name.trim().isEmpty()) {
+        if (data.containsKey("name")) {
+            String name = GlobalUtility.extractString(data, "name");
+            if (name == null) {
+                throw new IllegalArgumentException("Field 'name' tidak boleh kosong.");
+            }
             existingEvent.setName(name);
         }
-        
-        if (basePriceNum != null) {
-            existingEvent.setBasePrice(basePriceNum.doubleValue());
+
+        if (data.containsKey("basePrice")) {
+            Object basePriceObj = data.get("basePrice");
+            if (basePriceObj == null || String.valueOf(basePriceObj).trim().isEmpty()) {
+                throw new IllegalArgumentException("Field 'basePrice' tidak boleh kosong.");
+            }
+            try {
+                existingEvent.setBasePrice(Double.parseDouble(String.valueOf(basePriceObj).trim()));
+            } catch (NumberFormatException e) {
+                throw new IllegalArgumentException("Field 'basePrice' harus berupa angka yang valid.");
+            }
         }
 
-        if (date != null && !date.trim().isEmpty()) {
+        if (data.containsKey("date")) {
+            String date = GlobalUtility.extractString(data, "date");
+            if (date == null) {
+                throw new IllegalArgumentException("Field 'date' tidak boleh kosong.");
+            }
+            
             if (!date.equals(existingEvent.getDate())) {
                 if (eventRepository.existsByVenueAndDate(existingEvent.getVenueId(), date, id)) {
                     throw new IllegalArgumentException("Sudah ada event lain di venue yang sama pada tanggal tersebut.");
@@ -223,7 +310,7 @@ public class EventService {
             Map<String, Object> eventData = new LinkedHashMap<>();
             eventData.put("id", event.getId());
             eventData.put("name", event.getName());
-            eventData.put("type", event.getType());
+            eventData.put("type", event.getType()); 
 
             Map<String, Double> prices = new LinkedHashMap<>();
             Map<String, Map<String, Integer>> capacities = eventRepository.findCapacities(event.getId());
@@ -237,5 +324,45 @@ public class EventService {
         }
 
         return summaryList;
+    }
+
+    public Map<String, Object> getSalesReport(String eventId) {
+        if (eventId == null || eventId.trim().isEmpty()) {
+            throw new IllegalArgumentException("Id Event tidak diberikan.");
+        }
+
+        Event existingEvent = eventRepository.findById(eventId);
+        if (existingEvent == null) {
+            throw new EventNotFoundException("Event dengan id '" + eventId + "' tidak ditemukan.");
+        }
+
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("id", existingEvent.getId());
+        details.put("name", existingEvent.getName());
+        details.put("type", existingEvent.getType());
+
+        Map<String, Map<String, Integer>> caps = eventRepository.findCapacities(eventId); 
+        
+        Map<String, Integer> ticketSoldPerCategory = new LinkedHashMap<>();
+        Map<String, Double> revenuePerCategory = new LinkedHashMap<>();
+        if (caps != null) {
+            for (Map.Entry<String, Map<String, Integer>> entry : caps.entrySet()) {
+                String category = entry.getKey();
+                Map<String, Integer> categoryDetails = entry.getValue();
+                int ticketsSold = (categoryDetails != null && categoryDetails.get("filled") != null) 
+                                  ? categoryDetails.get("filled") 
+                                  : 0;
+
+                double ticketPrice = existingEvent.calculateTicketPrice(category);
+                
+                ticketSoldPerCategory.put(category, ticketsSold);
+                revenuePerCategory.put(category, ticketsSold * ticketPrice);
+            }
+        }
+
+        details.put("ticketsSold", ticketSoldPerCategory);
+        details.put("revenuePerCategory", revenuePerCategory);
+
+        return details;
     }
 }

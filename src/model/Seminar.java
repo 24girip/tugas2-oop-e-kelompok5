@@ -1,4 +1,5 @@
 package model;
+import java.util.List;
 
 public class Seminar extends Event implements Refundable {
 
@@ -13,21 +14,22 @@ public class Seminar extends Event implements Refundable {
 
     @Override
     public double calculateTicketPrice(String category) {
-        // TODO:
-        // semua kategori = basePrice
-        return 0;
+        return this.basePrice;
     }
 
     @Override
     public double calculateRefund(int daysBeforeEvent) {
-        // TODO:
-        // > 1 hari = 100
-        // <= 1 hari = 0
-        return 0;
+        if (daysBeforeEvent > 1)
+            return 100;
+        else
+            return 0;
     }
 
     @Override
     public boolean isRefundable() {
         return true;
+    }
+    public List<String> getCategories() {
+        return List.of("general");
     }
 }

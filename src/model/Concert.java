@@ -1,4 +1,6 @@
 package model;
+import java.util.List;
+
 
 public class Concert extends Event implements Refundable {
 
@@ -13,24 +15,33 @@ public class Concert extends Event implements Refundable {
 
     @Override
     public double calculateTicketPrice(String category) {
-        // TODO:
-        // vip = basePrice * 3.0
-        // regular = basePrice * 1.0
-        // festival = basePrice * 0.7
-        return 0;
+        switch(category.trim()){
+            case "vip":
+                return this.basePrice * 3.0;
+            case "regular":
+                return this.basePrice;
+            case "festival":
+                return this.basePrice * 0.7;
+            default:
+                return this.basePrice;
+        }
     }
 
     @Override
     public double calculateRefund(int daysBeforeEvent) {
-        // TODO:
-        // > 14 hari = 100
-        // 7 - 14 hari = 50
-        // < 7 hari = 0
-        return 0;
+        if (daysBeforeEvent > 14)
+            return 100;
+        else if (daysBeforeEvent > 7)
+            return 50;
+        else
+            return 0;
     }
 
     @Override
     public boolean isRefundable() {
         return true;
+    }
+    public List<String> getCategories() {
+        return List.of("vip", "regular", "festival");
     }
 }

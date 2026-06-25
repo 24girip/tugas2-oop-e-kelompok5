@@ -1,8 +1,6 @@
 package exception;
 
-import java.lang.RuntimeException;
-
-public class EventNotFoundException extends RuntimeException {
+public class EventNotFoundException extends ResourceNotFoundException {
     public EventNotFoundException(String message) {
         super(message);
     }
