@@ -15,12 +15,13 @@ import model.Venue;
 import exception.EventNotFoundException;
 import exception.ResourceNotFoundException;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 public class EventService {
 
@@ -166,6 +167,15 @@ public class EventService {
             throw new IllegalArgumentException("Field 'date' tidak boleh kosong.");
         }
 
+        try {
+            LocalDate eventDate = LocalDate.parse(date);
+            if (eventDate.isBefore(LocalDate.now())) {
+                throw new IllegalArgumentException("Tanggal event tidak boleh sebelum hari ini.");
+            }
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("Format tanggal tidak valid. Gunakan format YYYY-MM-DD.");
+        }
+
         Object basePriceObj = data.get("basePrice");
         if (basePriceObj == null || String.valueOf(basePriceObj).trim().isEmpty()) {
             throw new IllegalArgumentException("Field 'basePrice' tidak boleh kosong.");
@@ -236,6 +246,9 @@ public class EventService {
                 capacityMap.put(entry.getKey(), capValue);
                 totalEventCapacity += capValue;
             }
+        }
+        if (totalEventCapacity < 10){
+            throw new IllegalArgumentException("Minimal kapasitas event adalah 10.");
         }
 
         if (totalEventCapacity > venue.getMaxCapacity()) {

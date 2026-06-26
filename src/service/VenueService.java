@@ -69,7 +69,7 @@ public class VenueService {
         if (allEvents != null) {
             for (Event event : allEvents) {
                 if (id.trim().equals(event.getVenueId())) {
-                    Map<String, Object> eventData = new HashMap<>();
+                    Map<String, Object> eventData = new LinkedHashMap<>();
                     eventData.put("id", event.getId());
                     eventData.put("name", event.getName());
                     eventData.put("date", event.getDate());

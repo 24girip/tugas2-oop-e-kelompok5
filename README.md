@@ -8,14 +8,18 @@ Hai! Selamat datang di program sederhana kami.
 
 ---
 
-## Identitas Kontributor
+## Identitas dan Pembagian Tugas Kelompok
 **Mata Kuliah** : Pemrograman Berbasis Obyek E
-- Ngakan Ketut Kutha Giri Prasetia      ( 2505551088 )
-- I Putu Wikanandha Raissa Prayoga      ( 2505551151 )
-- Made Prananda Angga Yoga              ( 2505551153 )
-- Kafka Wirayudha Buana Parluxtond      ( 2505551155 )
-- I Gusti Nyoman Gede Putra Pengumpian  ( 2505551156 )
 
+Keanggotaan Kelompok 5
+
+| Anggota | NIM | Tanggung Jawab |
+|---|---|---|
+| Ngakan Ketut Kutha Giri Prasetia | 2505551088 | Handler: semua handler. Exception: ResourceNotFoundException. Service: UserService. Repository: UserRepository, DatabaseManager. GlobalUtility |
+| I Putu Wikanandha Raissa Prayoga | 2505551151 | Model: semua model. Service: VenueService |
+| Made Prananda Angga Yoga | 2505551153 | Exception: semua exception (kec. ResourceNotFoundException). Service: TicketService|
+| Kafka Wirayudha Buana Parluxtond | 2505551155 | Repository: semua repository (kec. UserRepository). Service: EventService. |
+| I Gusti Nyoman Gede Putra Pengumpian | 2505551156 | README.md. Dokumentasi kode. Validasi dan uji coba API |
 ---
 
 ## Struktur Program
@@ -88,56 +92,63 @@ Mendapatkan record seluruh User
 - Endpoint : `/api/users`
 - Query param opsional : `role` (`buyer` / `organizer`)
 
-![user - get all users](https://github.com/user-attachments/assets/6810f766-d20f-413f-8afe-e93daed23b7d)
+![user - get all users](screenshots/USERS/GetAllUsersSuccess.png)
 
 Mendapatkan record User berdasarkan ID
 - Method : `GET`
 - Endpoint : `/api/users/{id}`
 
-![user - get user by id](https://github.com/user-attachments/assets/2ca12dfe-f454-46d9-b689-601fb26f28bd)
+![user - get user by id](screenshots/USERS/GetUserById.png)
 
 Mendapatkan record seluruh Venue
 - Method : `GET`
 - Endpoint : `/api/venues`
 
-![venue - get all venues](https://github.com/user-attachments/assets/5bd215b4-3a7a-415d-bda4-e2069794e4d4)
+![venue - get all venues](screenshots/VENUES/GetAllVenuesWithSuccess.png)
 
 Mendapatkan record Venue berdasarkan ID (beserta daftar event yang terjadwal di venue tersebut)
 - Method : `GET`
 - Endpoint : `/api/venues/{id}`
 
-![venue - get venue by id](https://github.com/user-attachments/assets/9237e3c1-46af-4f15-b275-c9b37abd26c7)
+![venue - get venue by id](screenshots/VENUES/GetVenuesById.png)
 
 Mendapatkan record seluruh Event
 - Method : `GET`
 - Endpoint : `/api/events`
 - Query param opsional : `type` (`concert` / `seminar` / `sport_match`), `dateFrom`
 
-![event - get all events](https://github.com/user-attachments/assets/c630a10f-5e1a-4d6e-9f0e-0040ed836df1)
+![event - get all events](screenshots/EVENTS/GetAllEvents.png)
 
 Mendapatkan record Event berdasarkan ID (beserta detail venue, organizer, daftar harga tiket per kategori, dan sisa kapasitas)
 - Method : `GET`
 - Endpoint : `/api/events/{id}`
 
-![event - get event by id](https://github.com/user-attachments/assets/bbd7835f-7789-46d1-8522-3529b8b1bceb)
+![event - get event by id](screenshots/EVENTS/GetEventById.png)
 
 Mendapatkan ringkasan harga tiket seluruh Event
 - Method : `GET`
 - Endpoint : `/api/events/price-summary`
-- ⚠️ **Catatan hasil validasi**: endpoint ini saat ini mengembalikan error *"Event dengan id 'price-summary' tidak ditemukan"* karena route `/api/events/{id}` didaftarkan lebih dulu daripada `/api/events/price-summary` di `App.java`, sehingga `price-summary` tertangkap sebagai path parameter `{id}`. Perlu dibalik urutan pendaftaran route-nya agar endpoint ini bisa diakses.
+
+![event - get price summary](screenshots/EVENTS/GetPriceSummary.png)
+
+Mendapatkan laporan penjualan Event berdasarkan ID
+- Method : `GET`
+- Endpoint : `/api/reports/sales?eventId={id}`
+
+![report - get event sales](screenshots/EVENTS/GetSalesReport.png)
 
 Mendapatkan record seluruh Ticket
 - Method : `GET`
 - Endpoint : `/api/tickets`
 - Query param opsional : `eventId`, `userId`, `status`
 
-![ticket - get all tickets](https://github.com/user-attachments/assets/54017493-d5c8-4c40-a421-8bafbee061b0)
+![ticket - get all tickets](screenshots/TICKETS/GetAllTickets.png)
 
 Mendapatkan record Ticket berdasarkan ID
 - Method : `GET`
 - Endpoint : `/api/tickets/{id}`
 
-![ticket - get ticket by id](https://github.com/user-attachments/assets/f8500d9d-1a07-4200-a8f3-c2b7ea03fbe5)
+![ticket - get ticket by id](screenshots/TICKETS/getTicketById.png)
 
 ### POST
 
@@ -146,16 +157,16 @@ Menambahkan data baru pada User
 - Endpoint : `/api/users`
 - Body (JSON) :
   ```json
-  {
-  "name": "Budi Santoso",
-  "email": "budi.santoso2026@email.com",
+{
+  "name": "Kadek Surya",
+  "email": "kadek.surya@email.com",
   "phone": "081234567890",
-  "role": "organizer"
-  }
+  "role": "buyer"
+}
   ```
   *Field `role` opsional, default `"buyer"` jika tidak diisi. Nilai yang diizinkan hanya `"buyer"` atau `"organizer"`.*
 
-![user - add user](https://github.com/user-attachments/assets/d55e86f3-fea8-4432-8e1b-430c97ab37d5)
+![user - add user](screenshots/USERS/CreateUserWithSuccess.png)
 
 Menambahkan data baru pada Venue
 - Method : `POST`
@@ -165,11 +176,11 @@ Menambahkan data baru pada Venue
   {
     "name": "GWK Cultural Park",
     "address": "Jl. Raya Uluwatu, Bali",
-    "maxCapacity": 1000
+    "maxCapacity": 8000
   }
   ```
 
-![venue - add venue](https://github.com/user-attachments/assets/70bbc7d8-b129-42fb-a1b2-9ef22f2bf621)
+![venue - add venue](screenshots/VENUES/CreateVenueWithSuccess.png)
 
 Menambahkan data baru pada Event
 - Method : `POST`
@@ -179,8 +190,8 @@ Menambahkan data baru pada Event
   {
     "type": "concert",
     "name": "Konser Akbar 2026",
-    "venueId": "{{venueId}}",
-    "organizerId": "{{userOrgId}}",
+    "venueId": "VNU-XQ25G-QJHW4",
+    "organizerId": "USR-2Z7ZM-GHD7D",
     "date": "2026-12-31",
     "basePrice": 100000,
     "capacity": {
@@ -191,7 +202,7 @@ Menambahkan data baru pada Event
   ```
   *Field `type` harus `"concert"`, `"seminar"`, atau `"sport_match"`. `organizerId` harus mengarah ke User dengan role `"organizer"`. Total `capacity` tidak boleh melebihi `maxCapacity` venue, dan tidak boleh ada event lain di venue yang sama pada tanggal yang sama.*
 
-![event - add event](https://github.com/user-attachments/assets/391b1dbb-a176-4b30-9a06-2052a149817d)
+![event - add event](screenshots/EVENTS/CreateEventWithSuccess.png)
 
 Membeli (menambahkan) Ticket baru
 - Method : `POST`
@@ -199,30 +210,30 @@ Membeli (menambahkan) Ticket baru
 - Body (JSON) :
   ```json
   {
-    "eventId": "{{eventId}}",
-    "userId": "{{userBuyerId}}",
-    "category": "regular",
-    "quantity": 2
+    "eventId": "EVT-DX866-42MRP",
+    "userId": "USR-A3QL3-QEDRD",
+    "category": "general",
+    "quantity": 25
   }
   ```
   *Harga tiket dihitung otomatis berdasarkan `basePrice` event dan kategori yang dipilih. Permintaan akan ditolak apabila kapasitas kategori tersebut sudah habis.*
 
-![ticket - buy ticket](https://github.com/user-attachments/assets/80e759f9-ac71-40e9-80c1-e8da63d192ce)
+![ticket - buy ticket](screenshots/TICKETS/BuyTicketSuccess.png)
 
 ### PUT
 
 Mengubah data User yang sudah ada berdasarkan ID
 - Method : `PUT`
 - Endpoint : `/api/users/{id}`
-- Body (JSON) : salah satu atau lebih dari `name`, `email`, `phone`, `role`
+- Body (JSON) : salah satu atau lebih dari `name`, `email`, `phone`
 
-![user - update user](https://github.com/user-attachments/assets/e16e6fb5-875c-4852-bb14-28ba17dd4f3d)
+![user - update user](screenshots/USERS/UpdateUserWithSuccess.png)
 
 Mengubah data Venue yang sudah ada berdasarkan ID
 - Method : `PUT`
 - Endpoint : `/api/venues/{id}`
 
-![venue - update venue](https://github.com/user-attachments/assets/c5676abc-cd9e-4c21-8805-343c4cdf3fdf)
+![venue - update venue](screenshots/VENUES/UpdateVenueWithSuccess.png)
 
 Mengubah data Event yang sudah ada berdasarkan ID
 - Method : `PUT`
@@ -230,7 +241,7 @@ Mengubah data Event yang sudah ada berdasarkan ID
 - Body (JSON) : salah satu atau lebih dari `name`, `date`, `basePrice`
 - *Jika `date` diubah, sistem akan memvalidasi ulang agar tidak terjadi bentrok jadwal pada venue yang sama.*
 
-![event - update event](https://github.com/user-attachments/assets/8233cec3-0d87-4c32-8466-5060a3f837f3)
+![event - update event](screenshots/EVENTS/UpdateEventWithSuccess.png)
 
 Melakukan refund pada Ticket berdasarkan ID
 - Method : `PUT`
@@ -240,7 +251,7 @@ Melakukan refund pada Ticket berdasarkan ID
   - **Seminar** : 100% jika > 1 hari, 0% jika ≤ 1 hari
   - **Sport Match** : tidak mendukung refund (`RefundNotAllowedException`)
 
-![ticket - refund ticket](https://github.com/user-attachments/assets/10c9097d-119e-47c9-aa5f-76329778bfd0)
+![ticket - refund ticket](screenshots/TICKETS/RefundTicketsWithSuccess.png)
 
 ---
 

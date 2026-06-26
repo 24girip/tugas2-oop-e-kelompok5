@@ -74,7 +74,34 @@ public class TicketService {
         List<Map<String, Object>> responseList = new ArrayList<>();
 
         for (Ticket ticket : tickets) {
-            responseList.add(mapTicketToDetail(ticket, null, null));
+            Event event = eventRepository.findById(ticket.getEventId());
+            User user = userRepository.findById(ticket.getUserId());
+
+            Map<String, Object> ticketMap = new LinkedHashMap<>();
+            ticketMap.put("id", ticket.getId());
+
+            if (event != null) {
+                ticketMap.put("event", event.getName());
+            } else {
+                ticketMap.put("event", ticket.getEventId());
+            }
+
+            if (user != null) {
+                ticketMap.put("buyer", user.getName());
+            } else {
+                ticketMap.put("buyer", ticket.getUserId());
+            }
+
+            ticketMap.put("category", ticket.getCategory());
+            ticketMap.put("quantity", ticket.getQuantity());
+            ticketMap.put("totalPrice", ticket.getTotalPrice());
+            ticketMap.put("status", ticket.getStatus());
+
+            if ("refunded".equalsIgnoreCase(ticket.getStatus())) {
+                ticketMap.put("refundAmount", ticket.getRefundAmount());
+            }
+
+            responseList.add(ticketMap);
         }
 
         return responseList;
@@ -173,6 +200,7 @@ public class TicketService {
 
         Ticket newTicket = new Ticket(newId, eventId, userId, category, quantity, unitPrice, totalPrice, purchaseDate.toString(), status, refundAmount);
         ticketRepository.save(newTicket);
+        eventRepository.incrementFilled(newTicket.getEventId(), newTicket.getCategory(), newTicket.getQuantity());
 
         return mapTicketToDetail(newTicket, event, user);
     }
@@ -221,6 +249,7 @@ public class TicketService {
         double refundAmount = ticket.getTotalPrice() * (refundPercentage / 100.0);
 
         ticketRepository.updateRefund(id, refundAmount);
+        eventRepository.decrementFilled(ticket.getEventId(), ticket.getCategory(), ticket.getQuantity());
 
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("id", ticket.getId());
@@ -249,8 +278,12 @@ public class TicketService {
         ticketMap.put("id", ticket.getId());
 
         if (event != null) {
-            ticketMap.put("event", event.getName());
-            ticketMap.put("eventType", event.getType());
+            Map<String, String> eventMap = new LinkedHashMap<>(); 
+            eventMap.put("id", event.getId());
+            eventMap.put("name", event.getName());
+            eventMap.put("type", event.getType());
+            eventMap.put("date", event.getDate());
+            ticketMap.put("event", eventMap);
         } else {
             ticketMap.put("event", ticket.getEventId());
         }
