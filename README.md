@@ -156,14 +156,15 @@ Menambahkan data baru pada User
 - Method : `POST`
 - Endpoint : `/api/users`
 - Body (JSON) :
-```json
+
+  ```json
 {
   "name": "Kadek Surya",
   "email": "kadek.surya@email.com",
   "phone": "081234567890",
   "role": "buyer"
 }
-```
+  ```
   *Field `role` opsional, default `"buyer"` jika tidak diisi. Nilai yang diizinkan hanya `"buyer"` atau `"organizer"`.*
 
 ![user - add user](screenshots/USERS/CreateUserWithSuccess.png)
