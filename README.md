@@ -156,8 +156,7 @@ Menambahkan data baru pada User
 - Method : `POST`
 - Endpoint : `/api/users`
 - Body (JSON) :
-
-  ```json
+```json
 {
   "name": "Kadek Surya",
   "email": "kadek.surya@email.com",
