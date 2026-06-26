@@ -15,12 +15,16 @@ import model.Venue;
 import exception.EventNotFoundException;
 import exception.ResourceNotFoundException;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
+
+
+//author: Kafka
 
 public class EventService {
 
@@ -36,13 +40,22 @@ public class EventService {
     private static List<String> UPDATABLE_COLUMNS = List.of("name", "date", "basePrice");
     private static List<String> CREATION_COLUMNS = List.of("type", "name", "venueId", "organizerId", "date", "basePrice", "capacity");
 
-
+    /**
+     * Konstruktor untuk membuat instance EventService.
+     * Menginisialisasi repositori yang dibutuhkan (EventRepository, UserRepository, VenueRepository).
+     */
     public EventService() {
         this.eventRepository = new EventRepository();
         this.userRepository = new UserRepository();
         this.venueRepository = new VenueRepository();
     }
 
+    /**
+     * Mengambil daftar semua event dengan opsi filter berdasarkan parameter pencarian.
+     * @param queryParams sebuah Map yang berisi parameter query (type, dateFrom) untuk menyaring data.
+     * @return sebuah List of Map, di mana setiap Map merepresentasikan ringkasan detail dari sebuah acara.
+     * @throws IllegalArgumentException jika parameter pencarian tidak valid, tidak diizinkan, atau memiliki nilai kosong.
+     */
     public List<Map<String, Object>> getAllEvents(Map<String, String> queryParams) {
         Map<String, String> filters = new HashMap<>();
         if (queryParams != null) {
@@ -72,13 +85,20 @@ public class EventService {
             eventMap.put("organizerId", event.getOrganizerId());
             eventMap.put("date", event.getDate());
             eventMap.put("basePrice", event.getBasePrice());
-           
+            
             responseList.add(eventMap);
         }
 
         return responseList;
     }
 
+    /**
+     * Mengambil detail lengkap dari sebuah acara secara spesifik berdasarkan ID.
+     * Menggabungkan data dari venue, organizer, kalkulasi harga tiket, kapasitas tersisa, dan kebijakan pengembalian dana.
+     * @param id String ID dari event yang ingin dicari.
+     * @return sebuah Map berisi informasi komprehensif terkait acara tersebut.
+     * @throws EventNotFoundException jika acara dengan ID yang diberikan tidak ditemukan di database.
+     */
     public Map<String, Object> getEventDetail(String id) {
         Event event = eventRepository.findById(id);
         if (event == null) {
@@ -135,6 +155,14 @@ public class EventService {
 
         return response;
     }
+
+    /**
+     * Memvalidasi masukan dan membuat event baru berserta kapasitas tiketnya ke dalam database.
+     * @param data sebuah Map berformat JSON yang merepresentasikan data masukan untuk event baru.
+     * @return sebuah Map berisi detail lengkap event yang baru saja berhasil dibuat.
+     * @throws IllegalArgumentException jika format request tidak valid, ada field yang kosong, harga/kapasitas bukan angka, jadwal venue bentrok, atau user tidak memiliki akses.
+     * @throws ResourceNotFoundException jika venue yang dituju tidak ditemukan.
+     */
     public Map<String, Object> createEvent(Map<String, Object> data) {
         if (data == null || data.isEmpty()) {
             throw new IllegalArgumentException("Request body harus berformat JSON dan tidak boleh kosong.");
@@ -166,6 +194,15 @@ public class EventService {
             throw new IllegalArgumentException("Field 'date' tidak boleh kosong.");
         }
 
+        try {
+            LocalDate eventDate = LocalDate.parse(date);
+            if (eventDate.isBefore(LocalDate.now())) {
+                throw new IllegalArgumentException("Tanggal event tidak boleh sebelum hari ini.");
+            }
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("Format tanggal tidak valid. Gunakan format YYYY-MM-DD.");
+        }
+
         Object basePriceObj = data.get("basePrice");
         if (basePriceObj == null || String.valueOf(basePriceObj).trim().isEmpty()) {
             throw new IllegalArgumentException("Field 'basePrice' tidak boleh kosong.");
@@ -195,7 +232,7 @@ public class EventService {
             throw new IllegalArgumentException("Sudah ada event lain di venue yang sama pada tanggal tersebut.");
         }
 
-        String id = UniformIdGenerator.generateId("EVT-");
+        String id = GlobalUtility.generateId("EVT-");
         Event newEvent;
 
         switch (type.toLowerCase()) {
@@ -237,6 +274,9 @@ public class EventService {
                 totalEventCapacity += capValue;
             }
         }
+        if (totalEventCapacity < 10){
+            throw new IllegalArgumentException("Minimal kapasitas event adalah 10.");
+        }
 
         if (totalEventCapacity > venue.getMaxCapacity()) {
             throw new IllegalArgumentException("Total kapasitas event (" + totalEventCapacity + ") melebihi kapasitas maksimum venue (" + venue.getMaxCapacity() + ").");
@@ -247,6 +287,14 @@ public class EventService {
         return getEventDetail(id);
     }
 
+    /**
+     * Memperbarui detail dari acara yang sudah ada, misalnya nama, harga dasar, tanggal.
+     * @param id String ID dari event yang akan diperbarui.
+     * @param data sebuah Map berformat JSON yang memuat field-field data yang ingin diubah.
+     * @return sebuah Map berisi detail lengkap event setelah diperbarui.
+     * @throws IllegalArgumentException jika format request tidak valid, kolom diubah dilarang, field kosong, harga bukan angka, atau ada bentrokan venue karena pergantian tanggal.
+     * @throws EventNotFoundException jika acara dengan ID yang diberikan tidak ditemukan.
+     */
     public Map<String, Object> updateEvent(String id, Map<String, Object> data) {
         if (data == null || data.isEmpty()) {
             throw new IllegalArgumentException("Request body harus berformat JSON dan tidak boleh kosong.");
@@ -302,6 +350,10 @@ public class EventService {
         return getEventDetail(id);
     }
 
+    /**
+     * Menghasilkan ringkasan harga tiket untuk seluruh kategori dari semua acara yang terdaftar di database.
+     * @return sebuah List of Map yang mencantumkan ID event, nama, tipe, dan harga per kategori tiket yang telah dihitung.
+     */
     public List<Map<String, Object>> getPriceSummary() {
         List<Event> events = eventRepository.findAll(null);
         List<Map<String, Object>> summaryList = new ArrayList<>();
@@ -326,6 +378,14 @@ public class EventService {
         return summaryList;
     }
 
+    /**
+     * Menghasilkan laporan penjualan tiket dari suatu event tertentu.
+     * Mengalkulasi jumlah tiket terjual serta total pendapatan untuk setiap kategori tiket.
+     * @param eventId String ID acara yang ingin dilihat laporannya.
+     * @return sebuah Map berisi rincian nama acara, jumlah tiket terjual, dan nominal pendapatan per kategori.
+     * @throws IllegalArgumentException jika parameter eventId tidak diberikan kosong/null.
+     * @throws EventNotFoundException jika acara dengan ID tersebut tidak ditemukan.
+     */
     public Map<String, Object> getSalesReport(String eventId) {
         if (eventId == null || eventId.trim().isEmpty()) {
             throw new IllegalArgumentException("Id Event tidak diberikan.");

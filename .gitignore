@@ -5,6 +5,7 @@
 #Local testing
 *.class
 out/
+postman/
 *.sh
 #DB di-ignore supaya nggak konflik, karena file ini hasil generate.
 *.db

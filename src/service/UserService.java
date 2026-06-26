@@ -21,7 +21,7 @@ public class UserService {
 
     // COLOMN AVALIABLE
     private static final List<String> AVAILABLE_COLUMNS      = List.of("id", "name", "email", "phone", "role", "created_at");
-    private static final List<String> UPDATABLE_COLUMNS      = List.of("name", "email", "phone", "role");
+    private static final List<String> UPDATABLE_COLUMNS      = List.of("name", "email", "phone");
     private static final List<String> ALLOWED_FILTER_COLUMNS = List.of("role");
 
     public UserService() {
